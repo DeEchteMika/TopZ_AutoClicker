@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-04
+
+### Added
+- **Resizable window:** drag the edges or corners, or maximize it. The cards get wider with the window and the step list in the Sequence tab grows with it. A tab that doesn't fit gets a scrollbar. Your size (and maximized) is remembered for next time.
+  - Until you resize it, the window still fits each tab by itself.
+
+### Changed
+- **Hotkeys and safety** is back on the Simple tab, as in v1.2. The Settings tab now only holds Updates.
+
 ## [2.0.0] - 2026-12-04
 
 Sequences and profiles.
@@ -73,7 +82,8 @@ First release: everything OP AutoClicker does, plus a stop that always works.
 - App icon, self-contained single-file release build (`build-release.ps1`).
 - Project setup: .NET 8 WPF solution, GPL-3.0 license.
 
-[Unreleased]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v1.2.0...v2.0.0
 [1.2.0]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v1.1.0...v1.1.1

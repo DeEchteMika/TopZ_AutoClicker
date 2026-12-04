@@ -51,6 +51,12 @@ public partial class MainWindow : Window
             _vm.Settings.LastProfilePath = null; // don't try a broken file again next time
         ModeTabs.SelectedIndex = _vm.Mode == RunMode.Sequence ? 1 : 0;
 
+        // Resizing: the window fits each tab until the user drags it to another size.
+        // From then on it keeps that size and the step list grows and shrinks with it.
+        DependencyPropertyDescriptor.FromProperty(SizeToContentProperty, typeof(Window))
+            .AddValueChanged(this, (_, _) => { if (SizeToContent == SizeToContent.Manual) UseManualSize(); });
+        RestoreWindowSize();
+
         _progressTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
         _progressTimer.Tick += (_, _) => UpdateProgress();
 
@@ -146,6 +152,7 @@ public partial class MainWindow : Window
             await UpdateService.InstallAsync(update, exe, progress);
             _vm.UpdateBannerText = $"Installed {update.Tag}. Restarting…";
             _vm.Settings.LastProfilePath = _vm.Sequence.ProfilePath;
+            SaveWindowSize();
             SettingsStore.Save(_vm.Settings);
             _closingForUpdate = true;
             Process.Start(new ProcessStartInfo(exe, UpdatedArgument) { UseShellExecute = false });
@@ -416,6 +423,36 @@ public partial class MainWindow : Window
         return null;
     }
 
+    // ---- Window size ----------------------------------------------------------------------
+
+    private void RestoreWindowSize()
+    {
+        if (_vm.Settings.WindowWidth is not { } width || _vm.Settings.WindowHeight is not { } height) return;
+
+        var area = SystemParameters.WorkArea;
+        SizeToContent = SizeToContent.Manual;
+        Width = Math.Clamp(width, MinWidth, Math.Max(MinWidth, area.Width));
+        Height = Math.Clamp(height, MinHeight, Math.Max(MinHeight, area.Height));
+        if (_vm.Settings.WindowMaximized) WindowState = WindowState.Maximized;
+    }
+
+    /// <summary>The user chose a size: let the sequence editor fill the window instead of its fixed height.</summary>
+    private void UseManualSize()
+    {
+        SequenceEditor.Height = double.NaN;
+        SequenceEditor.MinHeight = 300;
+    }
+
+    private void SaveWindowSize()
+    {
+        if (SizeToContent != SizeToContent.Manual) return; // never resized: keep fitting the content
+        var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, ActualWidth, ActualHeight) : RestoreBounds;
+        if (bounds.IsEmpty) return;
+        _vm.Settings.WindowWidth = bounds.Width;
+        _vm.Settings.WindowHeight = bounds.Height;
+        _vm.Settings.WindowMaximized = WindowState == WindowState.Maximized;
+    }
+
     // ---- Tabs -------------------------------------------------------------------------------
 
     private void ModeTabs_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
@@ -536,6 +573,7 @@ public partial class MainWindow : Window
         if (Keyboard.FocusedElement is System.Windows.Controls.TextBox box)
             box.GetBindingExpression(System.Windows.Controls.TextBox.TextProperty)?.UpdateSource();
         _vm.Settings.LastProfilePath = _vm.Sequence.ProfilePath;
+        SaveWindowSize();
         SettingsStore.Save(_vm.Settings);
 
         base.OnClosing(e);

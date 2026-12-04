@@ -76,6 +76,11 @@ public sealed class AppSettings
     /// <summary>The profile that was open last time, reopened at startup.</summary>
     public string? LastProfilePath { get; set; }
 
+    // Window size, once the user has resized it (null: the window fits its content)
+    public double? WindowWidth { get; set; }
+    public double? WindowHeight { get; set; }
+    public bool WindowMaximized { get; set; }
+
     [JsonIgnore]
     public TimeSpan Interval =>
         new TimeSpan(0, IntervalHours, IntervalMinutes, IntervalSeconds, IntervalMilliseconds);

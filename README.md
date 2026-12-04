@@ -45,6 +45,7 @@ Older versions (v1.0.0 – v1.1.1) need to be replaced by hand once.
   - a **runaway stop**: when the clicking starts opening programs (by default 2 within 10 seconds), the run stops and tells you which ones
   - when a run stops, every key and button it held is released
 - **DPI-aware and multi-monitor:** coordinates are real screen pixels, so they stay right with display scaling and a second screen
+- **Resizable window** that remembers its size
 - Remembers your settings (`%AppData%\TopZ AutoClicker\settings.json`)
 - **Updates itself:** when a new version is out, a bar at the top offers **Update now**; one click downloads it, checks it and restarts (from v1.2.0; turn the check off under *Updates*)
 

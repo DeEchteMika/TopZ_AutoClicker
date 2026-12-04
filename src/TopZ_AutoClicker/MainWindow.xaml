@@ -10,7 +10,8 @@
         Icon="Assets/TopZ.ico"
         Style="{StaticResource AppWindow}"
         Width="760" SizeToContent="Height"
-        ResizeMode="CanMinimize"
+        MinWidth="760" MinHeight="500"
+        ResizeMode="CanResize"
         WindowStartupLocation="CenterScreen"
         Loaded="Window_Loaded">
 
@@ -89,6 +90,7 @@
         <TabControl x:Name="ModeTabs" Style="{StaticResource ModeTabs}" Margin="16,8,16,4"
                     IsEnabled="{Binding IsRunning, Converter={StaticResource Not}}" SelectionChanged="ModeTabs_SelectionChanged">
             <TabItem Header="Simple">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="1.12*" />
@@ -237,11 +239,13 @@
                         </Border>
                     </StackPanel>
                 </Grid>
+                </ScrollViewer>
             </TabItem>
             <TabItem Header="Sequence">
                 <ui:SequenceView x:Name="SequenceEditor" DataContext="{Binding Sequence}" Height="410" Margin="0,0,0,10" />
             </TabItem>
             <TabItem Header="Settings">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -266,6 +270,7 @@
                     <StackPanel Grid.Column="2">
                     </StackPanel>
                 </Grid>
+                </ScrollViewer>
             </TabItem>
         </TabControl>
     </DockPanel>

@@ -55,6 +55,12 @@ public static class SettingsStore
         if (!Enum.IsDefined(s.Repeat)) s.Repeat = d.Repeat;
         if (!Enum.IsDefined(s.Position)) s.Position = d.Position;
         if (!Enum.IsDefined(s.Mode)) s.Mode = d.Mode;
+        if (s.WindowWidth is not { } w || !double.IsFinite(w) || w <= 0 ||
+            s.WindowHeight is not { } h || !double.IsFinite(h) || h <= 0)
+        {
+            s.WindowWidth = null;
+            s.WindowHeight = null;
+        }
 
         // Same limits as the input fields in the window.
         s.IntervalHours = Math.Clamp(s.IntervalHours, 0, 9999);
