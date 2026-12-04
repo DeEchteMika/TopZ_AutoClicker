@@ -42,6 +42,14 @@ public partial class MainWindow : Window
             _hotkeys = new HotkeyManager(source);
             _hotkeys.Pressed += OnHotkey;
             RegisterStartStopHotkey();
+            try
+            {
+                _guard.Install();
+            }
+            catch (Win32Exception ex)
+            {
+                _vm.SetStatus(StatusKind.Error, ex.Message);
+            }
         };
     }
 
@@ -54,13 +62,13 @@ public partial class MainWindow : Window
     private void OnHotkey(int id)
     {
         if (id != StartStopHotkeyId || _picker is not null) return;
-        if (_engine.IsRunning) _engine.Stop(StopReason.User);
+        if (_vm.IsRunning) _engine.Stop(StopReason.User);
         else StartRun();
     }
 
     private void StartRun()
     {
-        if (_engine.IsRunning || _picker is not null) return;
+        if (_vm.IsRunning || _picker is not null) return;
 
         // Commit a number that is still being typed.
         if (Keyboard.FocusedElement is System.Windows.Controls.TextBox box)
@@ -77,7 +85,10 @@ public partial class MainWindow : Window
 
         try
         {
-            _guard.Start(_vm.StartStopHotkey, _vm.EmergencyHotkey, _vm.CornerStopEnabled);
+            var fixedPoint = _vm.Action == ActionKind.Mouse && _vm.Position == PositionMode.Fixed
+                ? (_vm.FixedX, _vm.FixedY)
+                : ((int, int)?)null;
+            _guard.Arm(_vm.StartStopHotkey, _vm.EmergencyHotkey, _vm.CornerStopEnabled, fixedPoint);
         }
         catch (Win32Exception ex)
         {
@@ -97,7 +108,7 @@ public partial class MainWindow : Window
 
     private void OnRunStopped(StopReason reason, Exception? error)
     {
-        _guard.Stop();
+        _guard.Disarm();
         _progressTimer.Stop();
         _vm.SetProgress(_engine.Count, _engine.Elapsed);
         _vm.IsRunning = false;
@@ -123,6 +134,12 @@ public partial class MainWindow : Window
             case StopReason.Error:
                 _vm.SetStatus(StatusKind.Error, "Stopped: " + (error?.Message ?? "unknown error."));
                 break;
+        }
+
+        if (_engine.KeysLeftDown)
+        {
+            _vm.SetStatus(StatusKind.Warning,
+                $"Windows blocked releasing {_vm.Key} (an administrator program was in front). Press it once yourself to release it.");
         }
     }
 
@@ -198,7 +215,7 @@ public partial class MainWindow : Window
 
     private void PickButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_picker is not null || _engine.IsRunning) return;
+        if (_picker is not null || _vm.IsRunning) return;
 
         _picker = new PositionPicker();
         _pickerHint = new PickerHintWindow();
@@ -219,8 +236,7 @@ public partial class MainWindow : Window
 
         Hide();
         _pickerHint.Show();
-        var (cx, cy) = ScreenInfo.GetCursorPosition();
-        _pickerHint.Follow(cx, cy);
+        if (ScreenInfo.TryGetCursorPosition() is { } cursor) _pickerHint.Follow(cursor.X, cursor.Y);
     }
 
     private void OnPickFinished((int X, int Y)? point)

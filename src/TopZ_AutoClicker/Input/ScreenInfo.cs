@@ -11,10 +11,19 @@ public static class ScreenInfo
     /// <summary>How close (in pixels) the cursor must be to an outer corner to count as "in the corner".</summary>
     public const int CornerSize = 3;
 
-    public static (int X, int Y) GetCursorPosition()
+    /// <summary>The cursor position, or null when Windows won't tell (for example on the lock screen).</summary>
+    public static (int X, int Y)? TryGetCursorPosition() =>
+        GetCursorPos(out var p) ? (p.X, p.Y) : null;
+
+    /// <summary>Moves a point that is off all monitors onto the nearest monitor's edge.</summary>
+    public static (int X, int Y) ClampToScreen(int x, int y)
     {
-        GetCursorPos(out var p);
-        return (p.X, p.Y);
+        if (IsOnScreen(x, y)) return (x, y);
+        var monitor = MonitorFromPoint(new POINT(x, y), MONITOR_DEFAULTTONEAREST);
+        var info = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+        if (!GetMonitorInfo(monitor, ref info)) return (x, y);
+        var r = info.rcMonitor;
+        return (Math.Clamp(x, r.Left, r.Right - 1), Math.Clamp(y, r.Top, r.Bottom - 1));
     }
 
     /// <summary>True when the point lies on any connected monitor.</summary>

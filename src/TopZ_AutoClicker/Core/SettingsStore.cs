@@ -27,7 +27,8 @@ public static class SettingsStore
         {
             if (File.Exists(FilePath))
             {
-                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), Options) ?? new AppSettings();
+                var loaded = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), Options);
+                if (loaded is not null) return Sanitize(loaded);
             }
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException or NotSupportedException)
@@ -36,6 +37,34 @@ public static class SettingsStore
         }
 
         return new AppSettings();
+    }
+
+    /// <summary>Repairs values a hand-edited or damaged file could contain, so they can't crash the app.</summary>
+    private static AppSettings Sanitize(AppSettings s)
+    {
+        var d = new AppSettings();
+
+        s.Key ??= d.Key;
+        s.StartStopHotkey ??= d.StartStopHotkey;
+        s.EmergencyHotkey ??= d.EmergencyHotkey;
+
+        if (!Enum.IsDefined(s.Action)) s.Action = d.Action;
+        if (!Enum.IsDefined(s.Button)) s.Button = d.Button;
+        if (!Enum.IsDefined(s.ClickType)) s.ClickType = d.ClickType;
+        if (!Enum.IsDefined(s.KeyMode)) s.KeyMode = d.KeyMode;
+        if (!Enum.IsDefined(s.Repeat)) s.Repeat = d.Repeat;
+        if (!Enum.IsDefined(s.Position)) s.Position = d.Position;
+
+        // Same limits as the input fields in the window.
+        s.IntervalHours = Math.Clamp(s.IntervalHours, 0, 9999);
+        s.IntervalMinutes = Math.Clamp(s.IntervalMinutes, 0, 9999);
+        s.IntervalSeconds = Math.Clamp(s.IntervalSeconds, 0, 99999);
+        s.IntervalMilliseconds = Math.Clamp(s.IntervalMilliseconds, 0, 999999);
+        s.RepeatCount = Math.Clamp(s.RepeatCount, 0, 999_999_999);
+        s.MaxRunHours = Math.Clamp(s.MaxRunHours, 0, 999);
+        s.MaxRunMinutes = Math.Clamp(s.MaxRunMinutes, 0, 9999);
+        s.MaxRunSeconds = Math.Clamp(s.MaxRunSeconds, 0, 99999);
+        return s;
     }
 
     public static void Save(AppSettings settings)

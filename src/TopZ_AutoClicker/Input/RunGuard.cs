@@ -15,16 +15,26 @@ namespace TopZ_AutoClicker.Input;
 /// RegisterHotKey misses the hotkey when the run itself holds Ctrl, Shift or Alt down
 /// (the press then arrives as, say, Shift + Esc). The hook only looks at physical keys,
 /// never at the input this app sends, and extra modifiers being down does not matter.
+///
+/// The keyboard hook stays installed while the app runs (it is only armed during a run),
+/// so it always knows which keys are physically down: holding a hotkey longer than the
+/// keyboard repeat delay then counts as one press, and a key whose press it swallowed
+/// has its repeats and release swallowed too, even after the run has stopped.
 /// </summary>
 public sealed class RunGuard : IDisposable
 {
     private readonly LowLevelProc _keyboardProc;
+    private readonly LowLevelProc _mouseProc;
     private readonly DispatcherTimer _cornerTimer;
+    private readonly Dispatcher _dispatcher;
+    private readonly HashSet<uint> _physicallyDown = new();
+    private readonly HashSet<uint> _swallowing = new();
     private IntPtr _keyboardHook;
+    private IntPtr _mouseHook;
     private KeyCombo _startStop = KeyCombo.None;
     private KeyCombo _emergency = KeyCombo.None;
-    private uint _swallowKeyUp;
-    private bool _active;
+    private bool _armed;
+    private int _virtualX, _virtualY;
 
     /// <summary>Raised on the UI thread when the user asks to stop.</summary>
     public event Action<StopReason>? StopRequested;
@@ -32,66 +42,121 @@ public sealed class RunGuard : IDisposable
     public RunGuard()
     {
         _keyboardProc = KeyboardHook;
+        _mouseProc = MouseHook;
+        _dispatcher = Dispatcher.CurrentDispatcher;
         _cornerTimer = new DispatcherTimer(DispatcherPriority.Send) { Interval = TimeSpan.FromMilliseconds(15) };
-        _cornerTimer.Tick += (_, _) => CheckCorner();
+        _cornerTimer.Tick += (_, _) => CheckCursorCorner();
     }
 
-    public void Start(KeyCombo startStop, KeyCombo emergency, bool cornerStop)
+    /// <summary>Installs the keyboard hook. Call once from the UI thread.</summary>
+    public void Install()
     {
-        Stop();
-        _startStop = startStop;
-        _emergency = emergency;
-        _active = true;
-
+        if (_keyboardHook != IntPtr.Zero) return;
         _keyboardHook = SetWindowsHookEx(WH_KEYBOARD_LL, _keyboardProc, GetModuleHandle(null), 0);
         if (_keyboardHook == IntPtr.Zero)
             throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not start watching the stop hotkeys.");
-
-        if (cornerStop) _cornerTimer.Start();
     }
 
-    public void Stop()
+    /// <summary>
+    /// Starts watching for stops. With <paramref name="fixedPosition"/> the run moves the cursor
+    /// back to that point every action, so the corner check follows the physical mouse movement instead.
+    /// </summary>
+    public void Arm(KeyCombo startStop, KeyCombo emergency, bool cornerStop, (int X, int Y)? fixedPosition)
     {
-        _active = false;
-        _cornerTimer.Stop();
-        if (_keyboardHook != IntPtr.Zero)
+        Install();
+        Disarm();
+        _startStop = startStop;
+        _emergency = emergency;
+        _armed = true;
+
+        if (!cornerStop) return;
+        if (fixedPosition is { } p)
         {
-            UnhookWindowsHookEx(_keyboardHook);
-            _keyboardHook = IntPtr.Zero;
+            (_virtualX, _virtualY) = p;
+            _mouseHook = SetWindowsHookEx(WH_MOUSE_LL, _mouseProc, GetModuleHandle(null), 0);
+            if (_mouseHook == IntPtr.Zero)
+            {
+                var error = Marshal.GetLastWin32Error();
+                Disarm();
+                throw new Win32Exception(error, "Could not start watching the mouse for the corner stop.");
+            }
+        }
+        else
+        {
+            _cornerTimer.Start();
         }
     }
 
-    private void CheckCorner()
+    public void Disarm()
     {
-        if (!_active) return;
-        var (x, y) = ScreenInfo.GetCursorPosition();
-        if (ScreenInfo.IsInOuterCorner(x, y)) Request(StopReason.ScreenCorner);
+        _armed = false;
+        _cornerTimer.Stop();
+        if (_mouseHook != IntPtr.Zero)
+        {
+            UnhookWindowsHookEx(_mouseHook);
+            _mouseHook = IntPtr.Zero;
+        }
+    }
+
+    private void CheckCursorCorner()
+    {
+        if (!_armed) return;
+        // No position (for example on the lock screen): don't guess.
+        if (ScreenInfo.TryGetCursorPosition() is { } p && ScreenInfo.IsInOuterCorner(p.X, p.Y))
+            Request(StopReason.ScreenCorner);
+    }
+
+    private IntPtr MouseHook(int nCode, IntPtr wParam, IntPtr lParam)
+    {
+        if (nCode >= 0 && _armed && wParam.ToInt32() == WM_MOUSEMOVE)
+        {
+            var data = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(lParam);
+            // The hook runs before the cursor moves, so the target minus the current position
+            // is the user's physical movement. Add it up into a "virtual cursor" that does not
+            // jump back to the fixed position, and stop when that reaches a corner.
+            if ((data.flags & LLMHF_INJECTED) == 0 && ScreenInfo.TryGetCursorPosition() is { } now)
+            {
+                (_virtualX, _virtualY) = ScreenInfo.ClampToScreen(
+                    _virtualX + data.pt.X - now.X, _virtualY + data.pt.Y - now.Y);
+                if (ScreenInfo.IsInOuterCorner(_virtualX, _virtualY)) Request(StopReason.ScreenCorner);
+            }
+        }
+        return CallNextHookEx(_mouseHook, nCode, wParam, lParam);
     }
 
     private IntPtr KeyboardHook(int nCode, IntPtr wParam, IntPtr lParam)
     {
-        if (nCode >= 0 && _active)
+        if (nCode >= 0)
         {
             var data = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
-            var physical = (data.flags & LLKHF_INJECTED) == 0;
             var msg = wParam.ToInt32();
-
-            if (physical && (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN))
+            if ((data.flags & LLKHF_INJECTED) == 0)
             {
-                StopReason? reason = Matches(_emergency, data.vkCode) ? StopReason.EmergencyHotkey
-                                   : Matches(_startStop, data.vkCode) ? StopReason.User
-                                   : null;
-                if (reason is { } r)
+                var vk = data.vkCode;
+                if (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN)
                 {
-                    _swallowKeyUp = data.vkCode;
-                    Request(r);
-                    return (IntPtr)1; // the key press stops the run and goes nowhere else
+                    // Repeats of a key whose press stopped a run go nowhere either.
+                    if (_swallowing.Contains(vk)) return (IntPtr)1;
+
+                    var isRepeat = !_physicallyDown.Add(vk);
+                    if (_armed && !isRepeat)
+                    {
+                        StopReason? reason = Matches(_emergency, vk) ? StopReason.EmergencyHotkey
+                                           : Matches(_startStop, vk) ? StopReason.User
+                                           : null;
+                        if (reason is { } r)
+                        {
+                            _swallowing.Add(vk);
+                            Request(r);
+                            return (IntPtr)1; // the key press stops the run and goes nowhere else
+                        }
+                    }
                 }
-            }
-            else if (physical && (msg == WM_KEYUP || msg == WM_SYSKEYUP) && data.vkCode == _swallowKeyUp)
-            {
-                _swallowKeyUp = 0;
-                return (IntPtr)1;
+                else if (msg == WM_KEYUP || msg == WM_SYSKEYUP)
+                {
+                    _physicallyDown.Remove(vk);
+                    if (_swallowing.Remove(vk)) return (IntPtr)1;
+                }
             }
         }
         return CallNextHookEx(_keyboardHook, nCode, wParam, lParam);
@@ -113,8 +178,16 @@ public sealed class RunGuard : IDisposable
     private void Request(StopReason reason)
     {
         // Leave the hook callback quickly; handle the stop right after.
-        Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Send, () => StopRequested?.Invoke(reason));
+        _dispatcher.BeginInvoke(DispatcherPriority.Send, () => StopRequested?.Invoke(reason));
     }
 
-    public void Dispose() => Stop();
+    public void Dispose()
+    {
+        Disarm();
+        if (_keyboardHook != IntPtr.Zero)
+        {
+            UnhookWindowsHookEx(_keyboardHook);
+            _keyboardHook = IntPtr.Zero;
+        }
+    }
 }

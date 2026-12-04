@@ -69,6 +69,10 @@ public static class InputSender
         Send(inputs.ToArray());
     }
 
+    /// <summary>True when Windows reports the key or one of its modifiers as down.</summary>
+    public static bool IsAnyDown(KeyCombo combo) =>
+        ModifierKeysOf(combo).Append((ushort)combo.VirtualKey).Any(vk => (GetAsyncKeyState(vk) & 0x8000) != 0);
+
     private static IEnumerable<ushort> ModifierKeysOf(KeyCombo combo)
     {
         if (combo.Modifiers.HasFlag(ModifierKeys.Control)) yield return 0x11; // VK_CONTROL

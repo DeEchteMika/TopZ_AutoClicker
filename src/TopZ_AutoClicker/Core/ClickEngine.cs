@@ -58,12 +58,19 @@ public sealed class ClickEngine
 
     public TimeSpan Elapsed => _clock?.Elapsed ?? TimeSpan.Zero;
 
+    /// <summary>
+    /// True when the last run held a key and Windows still reports it down after releasing.
+    /// That happens when a program running as administrator is in front: Windows silently drops the release.
+    /// </summary>
+    public bool KeysLeftDown { get; private set; }
+
     public void Start(RunPlan plan)
     {
         lock (_gate)
         {
             if (IsRunning) return;
             IsRunning = true;
+            KeysLeftDown = false;
             _requestedStop = null;
             _stopSignal = new ManualResetEventSlim(false);
             Interlocked.Exchange(ref _count, 0);
@@ -143,6 +150,7 @@ public sealed class ClickEngine
             if (keyIsDown)
             {
                 try { InputSender.ReleaseKey(plan.Key); } catch { /* best effort on the way out */ }
+                KeysLeftDown = InputSender.IsAnyDown(plan.Key);
             }
             timeEndPeriod(1);
 
@@ -168,8 +176,10 @@ public sealed class ClickEngine
         else if (plan.KeyMode == KeyMode.Hold)
         {
             // First time: modifiers and key go down. After that: key-down again, like Windows auto-repeat.
-            InputSender.HoldKeyDown(plan.Key, includeModifiers: !keyIsDown);
+            // Mark the key as down first, so it is released even if sending fails halfway.
+            var first = !keyIsDown;
             keyIsDown = true;
+            InputSender.HoldKeyDown(plan.Key, includeModifiers: first);
         }
         else
         {
