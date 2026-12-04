@@ -65,6 +65,9 @@ public sealed class AppSettings
     public int ProgramStopCount { get; set; } = 2;
     public int ProgramStopSeconds { get; set; } = 10;
 
+    // Updates
+    public bool CheckForUpdates { get; set; } = true;
+
     [JsonIgnore]
     public TimeSpan Interval =>
         new TimeSpan(0, IntervalHours, IntervalMinutes, IntervalSeconds, IntervalMilliseconds);

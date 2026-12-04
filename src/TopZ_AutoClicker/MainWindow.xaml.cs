@@ -1,4 +1,8 @@
 ﻿using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Net.Http;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -22,6 +26,13 @@ public partial class MainWindow : Window
     private HotkeyManager? _hotkeys;
     private PositionPicker? _picker;
     private PickerHintWindow? _pickerHint;
+    private UpdateInfo? _update;
+
+    /// <summary>Started by the updater right after installing a new version.</summary>
+    private static readonly bool LaunchedAfterUpdate =
+        Environment.GetCommandLineArgs().Contains(UpdatedArgument, StringComparer.OrdinalIgnoreCase);
+
+    private const string UpdatedArgument = "--updated";
 
     public MainWindow()
     {
@@ -49,6 +60,7 @@ public partial class MainWindow : Window
             _hotkeys = new HotkeyManager(source);
             _hotkeys.Pressed += OnHotkey;
             RegisterStartStopHotkey();
+            if (LaunchedAfterUpdate && !_hotkeys.IsRegistered(StartStopHotkeyId)) RetryHotkeyAfterUpdate();
             try
             {
                 _guard.Install();
@@ -58,6 +70,113 @@ public partial class MainWindow : Window
                 _vm.SetStatus(StatusKind.Error, ex.Message);
             }
         };
+    }
+
+    // ---- Updates --------------------------------------------------------------------------
+
+    private async void Window_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (Environment.ProcessPath is { } exe) UpdateService.CleanUpOldVersion(exe);
+        if (LaunchedAfterUpdate) _vm.SetStatus(StatusKind.Idle, $"Updated to {AppInfo.VersionText}. Your settings are kept.");
+        if (_vm.CheckForUpdates) await CheckForUpdateAsync(userAsked: false);
+    }
+
+    private async void CheckNow_Click(object sender, RoutedEventArgs e) => await CheckForUpdateAsync(userAsked: true);
+
+    private async Task CheckForUpdateAsync(bool userAsked)
+    {
+        if (_vm.IsCheckingUpdate || _vm.IsUpdating) return;
+        _vm.IsCheckingUpdate = true;
+        try
+        {
+            _update = await UpdateService.CheckAsync(AppInfo.Version);
+            _vm.UpdateBannerText = _update is null ? null : $"TopZ AutoClicker {_update.Tag} is available. You have {AppInfo.VersionText}.";
+            if (userAsked)
+            {
+                _vm.SetStatus(StatusKind.Idle, _update is null
+                    ? $"You have the latest version ({AppInfo.VersionText})."
+                    : $"{_update.Tag} is available: click Update now at the top.");
+            }
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException
+                                       or KeyNotFoundException or InvalidOperationException)
+        {
+            // A failed check at startup stays quiet (offline, GitHub busy); only report it when asked.
+            if (userAsked) _vm.SetStatus(StatusKind.Warning, "Couldn't check for updates. Are you online?");
+        }
+        finally
+        {
+            _vm.IsCheckingUpdate = false;
+        }
+    }
+
+    private async void UpdateNow_Click(object sender, RoutedEventArgs e)
+    {
+        if (_update is not { } update || _vm.IsUpdating) return;
+        if (_vm.IsRunning)
+        {
+            _vm.SetStatus(StatusKind.Warning, "Stop the run first, then update.");
+            return;
+        }
+
+        var exe = Environment.ProcessPath;
+        if (exe is null)
+        {
+            OpenInBrowser(update.PageUrl);
+            return;
+        }
+
+        _vm.IsUpdating = true;
+        var progress = new Progress<double>(p => _vm.UpdateBannerText = $"Downloading {update.Tag}… {p:P0}");
+        try
+        {
+            await UpdateService.InstallAsync(update, exe, progress);
+            _vm.UpdateBannerText = $"Installed {update.Tag}. Restarting…";
+            SettingsStore.Save(_vm.Settings);
+            Process.Start(new ProcessStartInfo(exe, UpdatedArgument) { UseShellExecute = false });
+            Application.Current.Shutdown();
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+        {
+            _vm.UpdateBannerText = $"TopZ AutoClicker {update.Tag} is available. You have {AppInfo.VersionText}.";
+            _vm.SetStatus(StatusKind.Warning,
+                "Couldn't replace the program file here (no permission?). The release page is open: download the new version from there.");
+            OpenInBrowser(update.PageUrl);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or InvalidDataException)
+        {
+            _vm.UpdateBannerText = $"TopZ AutoClicker {update.Tag} is available. You have {AppInfo.VersionText}.";
+            _vm.SetStatus(StatusKind.Error, "Update failed: " + ex.Message);
+        }
+        finally
+        {
+            _vm.IsUpdating = false;
+        }
+    }
+
+    private void WhatsNew_Click(object sender, RoutedEventArgs e) =>
+        OpenInBrowser(_update?.PageUrl ?? AppInfo.RepositoryUrl + "/releases/latest");
+
+    private void DismissUpdate_Click(object sender, RoutedEventArgs e) => _vm.UpdateBannerText = null;
+
+    private static void OpenInBrowser(string url)
+    {
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+        catch (Win32Exception) { /* no browser: nothing more we can do */ }
+    }
+
+    /// <summary>The previous version may still be closing and holding the hotkey: try again for a few seconds.</summary>
+    private void RetryHotkeyAfterUpdate()
+    {
+        var tries = 0;
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        timer.Tick += (_, _) =>
+        {
+            tries++;
+            RegisterStartStopHotkey();
+            if (_hotkeys?.IsRegistered(StartStopHotkeyId) == true || tries >= 10) timer.Stop();
+        };
+        timer.Start();
     }
 
     // ---- Start / stop ------------------------------------------------------------------
@@ -75,7 +194,7 @@ public partial class MainWindow : Window
 
     private void StartRun()
     {
-        if (_vm.IsRunning || _picker is not null) return;
+        if (_vm.IsRunning || _picker is not null || _vm.IsUpdating) return;
 
         // Commit a number that is still being typed.
         if (Keyboard.FocusedElement is System.Windows.Controls.TextBox box)

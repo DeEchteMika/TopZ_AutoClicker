@@ -13,6 +13,9 @@ It is one self-contained file: no installer and no .NET needed. Windows 10 or 11
 Windows SmartScreen may warn the first time because the file is not code-signed: choose **More info → Run anyway**.
 Each release lists a SHA-256 checksum so you can check the download.
 
+Already have it? From v1.2.0 on, the app tells you when a new version is out and installs it with one click.
+Older versions (v1.0.0 – v1.1.1) need to be replaced by hand once.
+
 ## Features
 
 - **Interval** in hours, minutes, seconds and milliseconds (down to 1 ms, with precise timing that doesn't drift)
@@ -29,6 +32,7 @@ Each release lists a SHA-256 checksum so you can check the download.
   - when a run stops, every key and button it held is released
 - **DPI-aware and multi-monitor:** coordinates are real screen pixels, so they stay right with display scaling and a second screen
 - Remembers your settings (`%AppData%\TopZ AutoClicker\settings.json`)
+- **Updates itself:** when a new version is out, a bar at the top offers **Update now**; one click downloads it, checks it and restarts (from v1.2.0; turn the check off under *Updates*)
 
 ## Good to know
 

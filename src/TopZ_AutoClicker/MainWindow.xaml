@@ -11,9 +11,25 @@
         Style="{StaticResource AppWindow}"
         Width="760" SizeToContent="Height"
         ResizeMode="CanMinimize"
-        WindowStartupLocation="CenterScreen">
+        WindowStartupLocation="CenterScreen"
+        Loaded="Window_Loaded">
 
     <DockPanel>
+
+        <!-- Update bar: shown when a newer release is on GitHub -->
+        <Border DockPanel.Dock="Top" Background="#DDF4FF" BorderBrush="#9CD3FF" BorderThickness="0,0,0,1" Padding="16,8"
+                Visibility="{Binding IsUpdateBannerVisible, Converter={StaticResource BoolVisibility}}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="✕" Width="28" Padding="0" Margin="8,0,0,0"
+                        ToolTip="Hide until the next start" Click="DismissUpdate_Click"
+                        IsEnabled="{Binding IsUpdating, Converter={StaticResource Not}}" />
+                <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="What's new" Margin="8,0,0,0" Click="WhatsNew_Click" />
+                <Button DockPanel.Dock="Right" Style="{StaticResource AccentSmallButton}" Content="Update now" Click="UpdateNow_Click"
+                        ToolTip="Download, check and install the new version, then restart. Your settings are kept."
+                        IsEnabled="{Binding IsUpdating, Converter={StaticResource Not}}" />
+                <TextBlock Text="{Binding UpdateBannerText}" VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+        </Border>
 
         <!-- Status bar -->
         <Border DockPanel.Dock="Bottom" Background="#FFFFFF" BorderBrush="{StaticResource CardBorder}" BorderThickness="0,1,0,0" Padding="16,8">
@@ -145,6 +161,20 @@
                         </StackPanel>
                     </StackPanel>
                 </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="UPDATES" />
+                        <CheckBox Content="Check for updates when the app starts" IsChecked="{Binding CheckForUpdates}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <TextBlock VerticalAlignment="Center" Foreground="{StaticResource Muted}">
+                                <Run Text="You have" /> <Run Text="{Binding VersionText, Mode=OneWay}" Foreground="{StaticResource Text}" FontWeight="SemiBold" />
+                            </TextBlock>
+                            <Button Style="{StaticResource SecondaryButton}" Content="Check now" Margin="12,0,0,0" Click="CheckNow_Click"
+                                    IsEnabled="{Binding IsCheckingUpdate, Converter={StaticResource Not}}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
             </StackPanel>
 
             <!-- Right column -->
@@ -192,7 +222,8 @@
                         </Grid>
 
                         <CheckBox Margin="0,10,0,3" IsChecked="{Binding CornerStopEnabled}"
-                                  Content="Stop when the mouse hits a corner of any screen" />
+                                  Content="Stop when the mouse hits a screen corner"
+                                  ToolTip="Any corner of any screen, also where two screens meet." />
 
                         <StackPanel Orientation="Horizontal">
                             <CheckBox x:Name="MaxRunCheck" Content="Stop after" IsChecked="{Binding MaxRunEnabled}" Margin="0,3,8,3" />

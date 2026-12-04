@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-04
+
+### Added
+- Automatic updates. When the app starts it checks GitHub for a newer release. If there is one, a bar at the top says so, with **Update now**, **What's new** and a close button.
+  - *Update now* downloads the new version, checks it against the release's SHA-256 checksum, replaces the program file in the same place and restarts. Your settings are kept. A download that doesn't match the checksum is never installed.
+  - It never updates during a run, and never without your click.
+  - New *Updates* section: turn the check at startup on or off, and *Check now*.
+  - Only GitHub's public releases page is contacted; nothing about you or your PC is sent.
+  - If the program file can't be replaced (for example in a protected folder), the release page opens so you can download it yourself.
+
 ## [1.1.1] - 2026-12-04
 
 ### Fixed
@@ -41,7 +51,8 @@ First release: everything OP AutoClicker does, plus a stop that always works.
 - App icon, self-contained single-file release build (`build-release.ps1`).
 - Project setup: .NET 8 WPF solution, GPL-3.0 license.
 
-[Unreleased]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/DeEchteMika/TopZ_AutoClicker/releases/tag/v1.0.0
