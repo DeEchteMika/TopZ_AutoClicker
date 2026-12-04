@@ -3,10 +3,214 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:TopZ_AutoClicker"
+        xmlns:ui="clr-namespace:TopZ_AutoClicker.UI"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        d:DataContext="{d:DesignInstance Type=ui:MainViewModel}"
+        Title="{Binding Title}"
+        Icon="Assets/TopZ.ico"
+        Style="{StaticResource AppWindow}"
+        Width="760" SizeToContent="Height"
+        ResizeMode="CanMinimize"
+        WindowStartupLocation="CenterScreen">
 
-    </Grid>
+    <DockPanel>
+
+        <!-- Status bar -->
+        <Border DockPanel.Dock="Bottom" Background="#FFFFFF" BorderBrush="{StaticResource CardBorder}" BorderThickness="0,1,0,0" Padding="16,8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse x:Name="StatusDot" Width="9" Height="9" Margin="0,0,8,0" VerticalAlignment="Center">
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Fill" Value="{StaticResource Muted}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding StatusKind}" Value="Running">
+                                        <Setter Property="Fill" Value="{StaticResource Success}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding StatusKind}" Value="Warning">
+                                        <Setter Property="Fill" Value="{StaticResource Warning}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding StatusKind}" Value="Error">
+                                        <Setter Property="Fill" Value="{StaticResource Danger}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+                    <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="440" ToolTip="{Binding StatusText}" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Foreground="{StaticResource Muted}" Margin="16,0,0,0" VerticalAlignment="Center">
+                    <Run Text="Count" /> <Run Text="{Binding CountText, Mode=OneWay}" Foreground="{StaticResource Text}" FontWeight="SemiBold" />
+                </TextBlock>
+                <TextBlock Grid.Column="2" Foreground="{StaticResource Muted}" Margin="16,0,0,0" VerticalAlignment="Center">
+                    <Run Text="Time" /> <Run Text="{Binding ElapsedText, Mode=OneWay}" Foreground="{StaticResource Text}" FontWeight="SemiBold" />
+                </TextBlock>
+            </Grid>
+        </Border>
+
+        <!-- Start / Stop -->
+        <Grid DockPanel.Dock="Bottom" Margin="16,2,16,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Button x:Name="StartButton" Style="{StaticResource StartButton}" Content="{Binding StartLabel}"
+                    IsEnabled="{Binding IsRunning, Converter={StaticResource Not}}" Click="StartButton_Click" />
+            <Button x:Name="StopButton" Grid.Column="2" Style="{StaticResource StopButton}" Content="{Binding StopLabel}"
+                    IsEnabled="{Binding IsRunning}" Click="StopButton_Click" />
+        </Grid>
+
+        <!-- Settings: locked while running -->
+        <Grid Margin="16,14,16,4" IsEnabled="{Binding IsRunning, Converter={StaticResource Not}}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.12*" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Left column -->
+            <StackPanel Grid.Column="0">
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="CLICK INTERVAL" />
+                        <StackPanel Orientation="Horizontal">
+                            <TextBox Style="{StaticResource NumberBox}" MaxLength="4" Text="{Binding IntervalHours, UpdateSourceTrigger=PropertyChanged}" ToolTip="Hours" />
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="h" />
+                            <TextBox Style="{StaticResource NumberBox}" MaxLength="4" Text="{Binding IntervalMinutes, UpdateSourceTrigger=PropertyChanged}" ToolTip="Minutes" />
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="min" />
+                            <TextBox Style="{StaticResource NumberBox}" MaxLength="5" Text="{Binding IntervalSeconds, UpdateSourceTrigger=PropertyChanged}" ToolTip="Seconds" />
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="s" />
+                            <TextBox Style="{StaticResource NumberBox}" MaxLength="6" Text="{Binding IntervalMilliseconds, UpdateSourceTrigger=PropertyChanged}" ToolTip="Milliseconds" />
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="ms" Margin="5,0,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="ACTION" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                            <RadioButton GroupName="Action" Content="Mouse click" IsChecked="{Binding Action, Converter={StaticResource EnumBool}, ConverterParameter=Mouse}" />
+                            <RadioButton GroupName="Action" Content="Key press" IsChecked="{Binding Action, Converter={StaticResource EnumBool}, ConverterParameter=Keyboard}" />
+                        </StackPanel>
+
+                        <!-- Mouse -->
+                        <Grid Visibility="{Binding Action, Converter={StaticResource EnumVisibility}, ConverterParameter=Mouse}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="Button" Margin="0,0,8,0" />
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding Source={x:Static ui:MainViewModel.Buttons}}" SelectedItem="{Binding Button}" />
+                            <TextBlock Grid.Column="2" Style="{StaticResource FieldLabel}" Text="Click" Margin="16,0,8,0" />
+                            <ComboBox Grid.Column="3" ItemsSource="{Binding Source={x:Static ui:MainViewModel.ClickTypes}}" SelectedItem="{Binding ClickType}" />
+                        </Grid>
+
+                        <!-- Keyboard -->
+                        <StackPanel Visibility="{Binding Action, Converter={StaticResource EnumVisibility}, ConverterParameter=Keyboard}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="Key" Margin="0,0,8,0" />
+                                <ui:KeyCaptureBox Combo="{Binding Key}" AllowModifierOnly="True" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                <RadioButton GroupName="KeyMode" Content="Press each interval" IsChecked="{Binding KeyMode, Converter={StaticResource EnumBool}, ConverterParameter=Press}" />
+                                <RadioButton GroupName="KeyMode" Content="Hold down" IsChecked="{Binding KeyMode, Converter={StaticResource EnumBool}, ConverterParameter=Hold}" />
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0"
+                                       Text="Hold down keeps the key pressed until the run stops, repeating it every interval like a held key." />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="REPEAT" />
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton GroupName="Repeat" IsChecked="{Binding Repeat, Converter={StaticResource EnumBool}, ConverterParameter=Count}" Margin="0,3,6,3">
+                                <TextBlock Text="Repeat" />
+                            </RadioButton>
+                            <TextBox Style="{StaticResource NumberBox}" Width="80" MaxLength="9" Text="{Binding RepeatCount, UpdateSourceTrigger=PropertyChanged}"
+                                     IsEnabled="{Binding Repeat, Converter={StaticResource EnumBool}, ConverterParameter=Count}" />
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="times" Margin="6,0,20,0" />
+                            <RadioButton GroupName="Repeat" Content="Until stopped" IsChecked="{Binding Repeat, Converter={StaticResource EnumBool}, ConverterParameter=UntilStopped}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Right column -->
+            <StackPanel Grid.Column="2">
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="CURSOR POSITION" />
+                        <StackPanel IsEnabled="{Binding Action, Converter={StaticResource EnumBool}, ConverterParameter=Mouse}">
+                            <RadioButton GroupName="Position" Content="Current cursor position" IsChecked="{Binding Position, Converter={StaticResource EnumBool}, ConverterParameter=CurrentCursor}" />
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton GroupName="Position" Content="Fixed" IsChecked="{Binding Position, Converter={StaticResource EnumBool}, ConverterParameter=Fixed}" Margin="0,3,10,3" />
+                                <StackPanel Orientation="Horizontal" IsEnabled="{Binding Position, Converter={StaticResource EnumBool}, ConverterParameter=Fixed}">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="X" Margin="0,0,5,0" />
+                                    <TextBox Style="{StaticResource NumberBox}" Width="58" MaxLength="6" Text="{Binding FixedX, UpdateSourceTrigger=PropertyChanged}" ui:NumericInput.IsEnabled="False" />
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="Y" Margin="10,0,5,0" />
+                                    <TextBox Style="{StaticResource NumberBox}" Width="58" MaxLength="6" Text="{Binding FixedY, UpdateSourceTrigger=PropertyChanged}" ui:NumericInput.IsEnabled="False" />
+                                    <Button Style="{StaticResource SecondaryButton}" Content="Pick…" Margin="10,0,0,0" Click="PickButton_Click"
+                                            ToolTip="Click anywhere on screen to use that spot" />
+                                </StackPanel>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0"
+                                       Text="Pick… hides this window; click the spot to use. Coordinates are real screen pixels, so they stay right with display scaling and several monitors." />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="HOTKEYS AND SAFETY" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="6" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="Start / stop" Margin="0,0,12,0" />
+                            <ui:KeyCaptureBox Grid.Column="1" Combo="{Binding StartStopHotkey}" />
+                            <TextBlock Grid.Row="2" Style="{StaticResource FieldLabel}" Text="Emergency stop" Margin="0,0,12,0" />
+                            <ui:KeyCaptureBox Grid.Row="2" Grid.Column="1" Combo="{Binding EmergencyHotkey}" />
+                        </Grid>
+
+                        <CheckBox Margin="0,10,0,3" IsChecked="{Binding CornerStopEnabled}"
+                                  Content="Stop when the mouse hits a screen corner" />
+
+                        <StackPanel Orientation="Horizontal">
+                            <CheckBox x:Name="MaxRunCheck" Content="Stop after" IsChecked="{Binding MaxRunEnabled}" Margin="0,3,8,3" />
+                            <StackPanel Orientation="Horizontal" IsEnabled="{Binding MaxRunEnabled}">
+                                <TextBox Style="{StaticResource NumberBox}" Width="44" MaxLength="3" Text="{Binding MaxRunHours, UpdateSourceTrigger=PropertyChanged}" ToolTip="Hours" />
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="h" Margin="4,0,8,0" />
+                                <TextBox Style="{StaticResource NumberBox}" Width="44" MaxLength="4" Text="{Binding MaxRunMinutes, UpdateSourceTrigger=PropertyChanged}" ToolTip="Minutes" />
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="min" Margin="4,0,8,0" />
+                                <TextBox Style="{StaticResource NumberBox}" Width="44" MaxLength="5" Text="{Binding MaxRunSeconds, UpdateSourceTrigger=PropertyChanged}" ToolTip="Seconds" />
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="s" Margin="4,0,0,0" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
+                                   Text="While running, the start/stop key, the emergency key and the screen corner always stop the run, even when a held key or modifier is down." />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+    </DockPanel>
 </Window>
