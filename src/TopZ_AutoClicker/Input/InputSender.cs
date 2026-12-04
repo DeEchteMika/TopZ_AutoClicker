@@ -1,0 +1,136 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using System.Windows.Input;
+using TopZ_AutoClicker.Core;
+using static TopZ_AutoClicker.Native.NativeMethods;
+
+namespace TopZ_AutoClicker.Input;
+
+/// <summary>
+/// Sends mouse and keyboard input through SendInput.
+/// Every event is tagged with <see cref="ExtraInfoTag"/> so the app can recognise its own input later.
+/// </summary>
+public static class InputSender
+{
+    /// <summary>Marker put in dwExtraInfo of every event this app sends ("TOPZ").</summary>
+    public static readonly IntPtr ExtraInfoTag = new(0x544F505A);
+
+    private static readonly int InputSize = Marshal.SizeOf<INPUT>();
+
+    /// <summary>Moves the cursor to a point in physical screen pixels.</summary>
+    public static void MoveTo(int x, int y)
+    {
+        if (!SetCursorPos(x, y))
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not move the cursor.");
+    }
+
+    public static void Click(MouseButtonKind button, ClickKind clickType)
+    {
+        var (down, up) = button switch
+        {
+            MouseButtonKind.Right => (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP),
+            MouseButtonKind.Middle => (MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP),
+            _ => (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP),
+        };
+
+        var inputs = clickType == ClickKind.Double
+            ? new[] { Mouse(down), Mouse(up), Mouse(down), Mouse(up) }
+            : new[] { Mouse(down), Mouse(up) };
+
+        Send(inputs);
+    }
+
+    /// <summary>Presses and releases a key, with its modifiers held around it.</summary>
+    public static void PressKey(KeyCombo combo)
+    {
+        var inputs = new List<INPUT>();
+        foreach (var vk in ModifierKeysOf(combo)) inputs.Add(Key(vk, keyUp: false));
+        inputs.Add(Key((ushort)combo.VirtualKey, keyUp: false));
+        inputs.Add(Key((ushort)combo.VirtualKey, keyUp: true));
+        foreach (var vk in ModifierKeysOf(combo).Reverse()) inputs.Add(Key(vk, keyUp: true));
+        Send(inputs.ToArray());
+    }
+
+    /// <summary>Puts the modifiers and the key down (and leaves them down).</summary>
+    public static void HoldKeyDown(KeyCombo combo, bool includeModifiers)
+    {
+        var inputs = new List<INPUT>();
+        if (includeModifiers)
+            foreach (var vk in ModifierKeysOf(combo)) inputs.Add(Key(vk, keyUp: false));
+        inputs.Add(Key((ushort)combo.VirtualKey, keyUp: false));
+        Send(inputs.ToArray());
+    }
+
+    /// <summary>Releases the key and its modifiers. Safe to call when they are not down.</summary>
+    public static void ReleaseKey(KeyCombo combo)
+    {
+        var inputs = new List<INPUT> { Key((ushort)combo.VirtualKey, keyUp: true) };
+        foreach (var vk in ModifierKeysOf(combo).Reverse()) inputs.Add(Key(vk, keyUp: true));
+        Send(inputs.ToArray());
+    }
+
+    private static IEnumerable<ushort> ModifierKeysOf(KeyCombo combo)
+    {
+        if (combo.Modifiers.HasFlag(ModifierKeys.Control)) yield return 0x11; // VK_CONTROL
+        if (combo.Modifiers.HasFlag(ModifierKeys.Shift)) yield return 0x10;   // VK_SHIFT
+        if (combo.Modifiers.HasFlag(ModifierKeys.Alt)) yield return 0x12;     // VK_MENU
+        if (combo.Modifiers.HasFlag(ModifierKeys.Windows)) yield return 0x5B; // VK_LWIN
+    }
+
+    private static void Send(INPUT[] inputs)
+    {
+        var sent = SendInput((uint)inputs.Length, inputs, InputSize);
+        if (sent != inputs.Length)
+        {
+            // Usually UIPI: Windows blocks input to a window that runs as administrator
+            // when this app does not.
+            throw new InputBlockedException(Marshal.GetLastWin32Error());
+        }
+    }
+
+    private static INPUT Mouse(uint flags) => new()
+    {
+        type = INPUT_MOUSE,
+        U = new InputUnion
+        {
+            mi = new MOUSEINPUT { dwFlags = flags, dwExtraInfo = ExtraInfoTag },
+        },
+    };
+
+    private static INPUT Key(ushort vk, bool keyUp)
+    {
+        uint flags = keyUp ? KEYEVENTF_KEYUP : 0;
+        if (IsExtendedKey(vk)) flags |= KEYEVENTF_EXTENDEDKEY;
+
+        return new INPUT
+        {
+            type = INPUT_KEYBOARD,
+            U = new InputUnion
+            {
+                ki = new KEYBDINPUT
+                {
+                    wVk = vk,
+                    // Fill in the scan code too: some programs read that instead of the virtual key.
+                    wScan = (ushort)MapVirtualKey(vk, MAPVK_VK_TO_VSC),
+                    dwFlags = flags,
+                    dwExtraInfo = ExtraInfoTag,
+                },
+            },
+        };
+    }
+
+    private static bool IsExtendedKey(ushort vk) => vk is
+        0x21 or 0x22 or 0x23 or 0x24 or // Page Up, Page Down, End, Home
+        0x25 or 0x26 or 0x27 or 0x28 or // arrows
+        0x2C or 0x2D or 0x2E or         // Print Screen, Insert, Delete
+        0x5B or 0x5C or 0x5D or         // Left Win, Right Win, Apps
+        0x6F or 0x90 or                 // Num /, Num Lock
+        0xA3 or 0xA5;                   // Right Ctrl, Right Alt
+}
+
+/// <summary>Thrown when Windows refuses the input, usually because the target window runs as administrator.</summary>
+public sealed class InputBlockedException(int win32Error)
+    : Exception("Windows blocked the input. If the target program runs as administrator, start TopZ AutoClicker as administrator too.")
+{
+    public int Win32Error { get; } = win32Error;
+}
