@@ -5,5 +5,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-04
+
+First release: everything OP AutoClicker does, plus a stop that always works.
+
 ### Added
-- Project setup: .NET 8 WPF solution, per-monitor DPI-aware manifest, GPL-3.0 license.
+- Click interval in hours, minutes, seconds and milliseconds (minimum 1 ms). Timing runs on its own high-priority thread on a fixed schedule, so it doesn't drift and doesn't burst to catch up after a delay.
+- Mouse action: left, right or middle button; single or double click.
+- Keyboard action: any key, optionally with Ctrl, Shift, Alt or Win.
+  - *Press each interval*: tap the key every interval.
+  - *Hold down*: keep the key pressed until the run stops, repeating it every interval like a held key.
+- Repeat a set number of times, or until stopped.
+- Position: current cursor, or fixed X/Y coordinates. *Pick…* hides the window and lets you click the spot on screen (right-click or Esc cancels; the click does not reach the program underneath).
+- Configurable start/stop hotkey (default F6) and emergency stop hotkey (default Esc).
+- Ways to stop a run that always work:
+  - start/stop and emergency keys, even while the run holds Ctrl/Shift/Alt down;
+  - moving the mouse into an outer screen corner (works with several monitors; can be turned off);
+  - optional maximum run time.
+- Everything a run holds down is released when it stops, also when the window is closed during a run.
+- Per-monitor DPI awareness: coordinates are physical screen pixels, correct with display scaling and multiple monitors.
+- Status bar with state, action count and run time.
+- Settings are remembered between sessions in `%AppData%\TopZ AutoClicker\settings.json`.
+- Clear messages when settings can't work: a hotkey in use by another program, a fixed position off-screen or in a corner, a key that equals a hotkey, input blocked by a program running as administrator.
+- App icon, self-contained single-file release build (`build-release.ps1`).
+- Project setup: .NET 8 WPF solution, GPL-3.0 license.
+
+[Unreleased]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/DeEchteMika/TopZ_AutoClicker/releases/tag/v1.0.0

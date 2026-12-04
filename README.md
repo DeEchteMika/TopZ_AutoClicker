@@ -1,8 +1,65 @@
 # TopZ AutoClicker
 
-A Windows autoclicker that is as easy as OP AutoClicker, built to grow into sequences, recording and profiles.
+A Windows autoclicker that is as easy to use as OP AutoClicker, with a stop that always works.
+Built in versions: v1 covers everything OP AutoClicker does; sequences, recording and smart waiting follow.
 
-> Work in progress: v1 is being built.
+![TopZ AutoClicker](docs/screenshot.png)
+
+## Download
+
+Get `TopZ_AutoClicker-vX.Y.Z-win-x64.exe` from the [latest release](https://github.com/DeEchteMika/TopZ_AutoClicker/releases/latest).
+It is one self-contained file: no installer and no .NET needed. Windows 10 or 11, 64-bit.
+
+Windows SmartScreen may warn the first time because the file is not code-signed: choose **More info → Run anyway**.
+Each release lists a SHA-256 checksum so you can check the download.
+
+## Features (v1)
+
+- **Interval** in hours, minutes, seconds and milliseconds (down to 1 ms, with precise timing that doesn't drift)
+- **Mouse click:** left, right or middle button; single or double click
+- **Key press:** any key, with Ctrl/Shift/Alt/Win; press it every interval, or **hold it down** until the run stops
+- **Repeat** a set number of times, or until stopped
+- **Position:** the current cursor, or a fixed spot that you **pick by clicking on screen**
+- **Hotkeys you can change:** start/stop (default **F6**) and emergency stop (default **Esc**)
+- **Stops that always work:**
+  - the start/stop key and the emergency key, even while the run holds a key or modifier down
+  - moving the mouse into a **screen corner** (outer corners of your desktop, also with several monitors)
+  - an optional **maximum run time**
+  - when a run stops, every key and button it held is released
+- **DPI-aware and multi-monitor:** coordinates are real screen pixels, so they stay right with display scaling and a second screen
+- Remembers your settings (`%AppData%\TopZ AutoClicker\settings.json`)
+
+## Good to know
+
+- Windows does not let a normal program send input to a program that runs **as administrator**. To automate such a program, run TopZ AutoClicker as administrator too.
+- While running, the settings are locked. Clicks or keys that land on TopZ AutoClicker itself can't change them.
+- A fixed position in a screen corner is refused while the corner stop is on, because it would stop the run straight away.
+
+## Roadmap
+
+| Version | What |
+|---|---|
+| **v1** | OP AutoClicker level, configurable hotkeys, emergency stop |
+| v2 | Sequences of steps (click, wait, type, press key), profiles saved as JSON |
+| v3 | Record mouse and keyboard into an editable sequence |
+| v4 | Wait for a pixel color or image, random variation, small always-on-top overlay |
+
+Not in scope: anything aimed at bypassing a game's anti-cheat or an online service's rules. This is a tool for desktop automation and testing on your own machine.
+
+## Build from source
+
+Needs the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
+
+```powershell
+dotnet build                 # debug build
+.\build-release.ps1          # self-contained exe in artifacts\
+```
+
+Or open `TopZ_AutoClicker.sln` in Visual Studio 2022.
+
+## Changes
+
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

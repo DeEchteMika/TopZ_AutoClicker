@@ -9,6 +9,7 @@
     <RootNamespace>TopZ_AutoClicker</RootNamespace>
     <AssemblyName>TopZ_AutoClicker</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\TopZ.ico</ApplicationIcon>
 
     <!-- Version: bump this for every release and add a CHANGELOG entry. -->
     <Version>1.0.0</Version>
@@ -28,5 +29,9 @@
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <DebugType>none</DebugType>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\TopZ.ico" />
+  </ItemGroup>
 
 </Project>
