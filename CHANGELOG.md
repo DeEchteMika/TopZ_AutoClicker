@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-04
+
+### Added
+- Safety stop for runaway clicking: the run stops when programs are being opened, by default **2 programs within 10 seconds** (both adjustable, on by default). A program counts when it is started from the desktop, a folder, the taskbar or Start, or when it is a newly started program that opens a window. Background processes (Windows, updaters, browser helper processes) don't count. The status bar names the programs that were opened; they are not closed automatically.
+
 ## [1.0.0] - 2026-12-04
 
 First release: everything OP AutoClicker does, plus a stop that always works.
@@ -30,5 +35,6 @@ First release: everything OP AutoClicker does, plus a stop that always works.
 - App icon, self-contained single-file release build (`build-release.ps1`).
 - Project setup: .NET 8 WPF solution, GPL-3.0 license.
 
-[Unreleased]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/DeEchteMika/TopZ_AutoClicker/releases/tag/v1.0.0

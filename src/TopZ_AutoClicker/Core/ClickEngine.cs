@@ -11,6 +11,7 @@ public enum StopReason
     EmergencyHotkey,
     ScreenCorner,
     MaxRunTime,
+    ProgramsOpened,
     Error,
 }
 

@@ -16,6 +16,8 @@ public partial class MainWindow : Window
     private readonly MainViewModel _vm;
     private readonly ClickEngine _engine = new();
     private readonly RunGuard _guard = new();
+    private readonly ProgramLaunchWatcher _programWatcher = new();
+    private IReadOnlyList<string> _openedPrograms = Array.Empty<string>();
     private readonly DispatcherTimer _progressTimer;
     private HotkeyManager? _hotkeys;
     private PositionPicker? _picker;
@@ -33,6 +35,11 @@ public partial class MainWindow : Window
 
         _engine.Stopped += (reason, error) => Dispatcher.BeginInvoke(() => OnRunStopped(reason, error));
         _guard.StopRequested += reason => _engine.Stop(reason);
+        _programWatcher.Tripped += names =>
+        {
+            _openedPrograms = names;
+            _engine.Stop(StopReason.ProgramsOpened);
+        };
         _vm.PropertyChanged += OnSettingChanged;
         KeyCaptureBox.CapturingChanged += OnCapturingChanged;
 
@@ -96,6 +103,9 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (_vm.ProgramStopEnabled)
+            _programWatcher.Start(_vm.ProgramStopCount, TimeSpan.FromSeconds(_vm.ProgramStopSeconds));
+
         // No keyboard focus anywhere in this window, so keys sent by the run cannot change settings.
         Keyboard.ClearFocus();
 
@@ -109,6 +119,7 @@ public partial class MainWindow : Window
     private void OnRunStopped(StopReason reason, Exception? error)
     {
         _guard.Disarm();
+        _programWatcher.Stop();
         _progressTimer.Stop();
         _vm.SetProgress(_engine.Count, _engine.Elapsed);
         _vm.IsRunning = false;
@@ -130,6 +141,11 @@ public partial class MainWindow : Window
                 break;
             case StopReason.MaxRunTime:
                 _vm.SetStatus(StatusKind.Stopped, "Stopped: maximum run time reached.");
+                break;
+            case StopReason.ProgramsOpened:
+                var opened = string.Join(", ", _openedPrograms.Distinct(StringComparer.OrdinalIgnoreCase));
+                _vm.SetStatus(StatusKind.Warning,
+                    $"Safety stop: {_openedPrograms.Count} {(_openedPrograms.Count == 1 ? "program" : "programs")} opened within {_vm.ProgramStopSeconds} s ({opened}).");
                 break;
             case StopReason.Error:
                 _vm.SetStatus(StatusKind.Error, "Stopped: " + (error?.Message ?? "unknown error."));
@@ -160,6 +176,8 @@ public partial class MainWindow : Window
             return "Set the number of repeats to at least 1.";
         if (s.MaxRunEnabled && s.MaxRunTime <= TimeSpan.Zero)
             return "Set a maximum run time, or turn it off.";
+        if (s.ProgramStopEnabled && (s.ProgramStopCount < 1 || s.ProgramStopSeconds < 1))
+            return "Set the program safety stop to at least 1 program within at least 1 second, or turn it off.";
         if (s.StartStopHotkey.IsEmpty || s.EmergencyHotkey.IsEmpty)
             return "Set both the start/stop and the emergency stop hotkey.";
         if (s.StartStopHotkey.VirtualKey == s.EmergencyHotkey.VirtualKey)
@@ -269,6 +287,7 @@ public partial class MainWindow : Window
         _picker?.Dispose();
         _pickerHint?.Close();
         _guard.Dispose();
+        _programWatcher.Stop();
         _hotkeys?.Dispose();
         KeyCaptureBox.CapturingChanged -= OnCapturingChanged;
 

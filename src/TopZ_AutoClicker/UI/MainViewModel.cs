@@ -67,6 +67,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public int MaxRunHours { get => _s.MaxRunHours; set => Set(_s.MaxRunHours, value, v => _s.MaxRunHours = v); }
     public int MaxRunMinutes { get => _s.MaxRunMinutes; set => Set(_s.MaxRunMinutes, value, v => _s.MaxRunMinutes = v); }
     public int MaxRunSeconds { get => _s.MaxRunSeconds; set => Set(_s.MaxRunSeconds, value, v => _s.MaxRunSeconds = v); }
+    public bool ProgramStopEnabled { get => _s.ProgramStopEnabled; set => Set(_s.ProgramStopEnabled, value, v => _s.ProgramStopEnabled = v); }
+    public int ProgramStopCount { get => _s.ProgramStopCount; set => Set(_s.ProgramStopCount, value, v => _s.ProgramStopCount = v); }
+    public int ProgramStopSeconds { get => _s.ProgramStopSeconds; set => Set(_s.ProgramStopSeconds, value, v => _s.ProgramStopSeconds = v); }
 
     // ---- Run status -------------------------------------------------------------------
 

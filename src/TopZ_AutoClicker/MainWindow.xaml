@@ -206,6 +206,17 @@
                             </StackPanel>
                         </StackPanel>
 
+                        <StackPanel Orientation="Horizontal"
+                                    ToolTip="Counts programs started from the desktop, a folder, the taskbar or Start, and newly started programs that open a window. Background processes don't count.">
+                            <CheckBox Content="Stop if" IsChecked="{Binding ProgramStopEnabled}" Margin="0,3,8,3" />
+                            <StackPanel Orientation="Horizontal" IsEnabled="{Binding ProgramStopEnabled}">
+                                <TextBox Style="{StaticResource NumberBox}" Width="36" MaxLength="2" Text="{Binding ProgramStopCount, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="programs open in" Margin="6,0,6,0" />
+                                <TextBox Style="{StaticResource NumberBox}" Width="44" MaxLength="4" Text="{Binding ProgramStopSeconds, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="s" Margin="4,0,0,0" />
+                            </StackPanel>
+                        </StackPanel>
+
                         <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
                                    Text="While running, the start/stop key, the emergency key and the screen corner always stop the run, even when a held key or modifier is down." />
                     </StackPanel>

@@ -64,6 +64,8 @@ public static class SettingsStore
         s.MaxRunHours = Math.Clamp(s.MaxRunHours, 0, 999);
         s.MaxRunMinutes = Math.Clamp(s.MaxRunMinutes, 0, 9999);
         s.MaxRunSeconds = Math.Clamp(s.MaxRunSeconds, 0, 99999);
+        s.ProgramStopCount = Math.Clamp(s.ProgramStopCount, 0, 99);
+        s.ProgramStopSeconds = Math.Clamp(s.ProgramStopSeconds, 0, 3600);
         return s;
     }
 

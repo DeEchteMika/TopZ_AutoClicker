@@ -60,6 +60,11 @@ public sealed class AppSettings
     public int MaxRunMinutes { get; set; } = 10;
     public int MaxRunSeconds { get; set; }
 
+    /// <summary>Stop when this many programs are opened within <see cref="ProgramStopSeconds"/> (runaway clicking).</summary>
+    public bool ProgramStopEnabled { get; set; } = true;
+    public int ProgramStopCount { get; set; } = 2;
+    public int ProgramStopSeconds { get; set; } = 10;
+
     [JsonIgnore]
     public TimeSpan Interval =>
         new TimeSpan(0, IntervalHours, IntervalMinutes, IntervalSeconds, IntervalMilliseconds);

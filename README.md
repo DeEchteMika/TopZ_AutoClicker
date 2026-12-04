@@ -13,7 +13,7 @@ It is one self-contained file: no installer and no .NET needed. Windows 10 or 11
 Windows SmartScreen may warn the first time because the file is not code-signed: choose **More info → Run anyway**.
 Each release lists a SHA-256 checksum so you can check the download.
 
-## Features (v1)
+## Features
 
 - **Interval** in hours, minutes, seconds and milliseconds (down to 1 ms, with precise timing that doesn't drift)
 - **Mouse click:** left, right or middle button; single or double click
@@ -25,6 +25,7 @@ Each release lists a SHA-256 checksum so you can check the download.
   - the start/stop key and the emergency key, even while the run holds a key or modifier down
   - moving the mouse into a **screen corner** (outer corners of your desktop, also with several monitors)
   - an optional **maximum run time**
+  - a **runaway stop**: when the clicking starts opening programs (by default 2 within 10 seconds), the run stops and tells you which ones
   - when a run stops, every key and button it held is released
 - **DPI-aware and multi-monitor:** coordinates are real screen pixels, so they stay right with display scaling and a second screen
 - Remembers your settings (`%AppData%\TopZ AutoClicker\settings.json`)
@@ -39,7 +40,7 @@ Each release lists a SHA-256 checksum so you can check the download.
 
 | Version | What |
 |---|---|
-| **v1** | OP AutoClicker level, configurable hotkeys, emergency stop |
+| **v1** | OP AutoClicker level, configurable hotkeys, emergency stop; v1.1 adds the runaway stop |
 | v2 | Sequences of steps (click, wait, type, press key), profiles saved as JSON |
 | v3 | Record mouse and keyboard into an editable sequence |
 | v4 | Wait for a pixel color or image, random variation, small always-on-top overlay |
