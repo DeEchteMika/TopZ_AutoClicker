@@ -40,6 +40,50 @@ public static class InputSender
         Send(inputs);
     }
 
+    /// <summary>Turns the mouse wheel by a number of notches at the cursor.</summary>
+    public static void Scroll(int notches, bool down)
+    {
+        var delta = WHEEL_DELTA * Math.Max(0, notches) * (down ? -1 : 1);
+        var input = Mouse(MOUSEEVENTF_WHEEL);
+        input.U.mi.mouseData = unchecked((uint)delta);
+        Send(new[] { input });
+    }
+
+    /// <summary>
+    /// Types one character as Unicode input, so any character works whatever the keyboard layout.
+    /// A line break presses Enter and a tab presses Tab, which programs handle more reliably.
+    /// </summary>
+    public static void TypeChar(char c)
+    {
+        switch (c)
+        {
+            case '\r':
+                return; // "\r\n" is one line break: Enter is sent for the '\n'
+            case '\n':
+                PressKey(new KeyCombo(0x0D));
+                return;
+            case '\t':
+                PressKey(new KeyCombo(0x09));
+                return;
+        }
+        Send(new[] { Unicode(c, keyUp: false), Unicode(c, keyUp: true) });
+    }
+
+    private static INPUT Unicode(char c, bool keyUp) => new()
+    {
+        type = INPUT_KEYBOARD,
+        U = new InputUnion
+        {
+            ki = new KEYBDINPUT
+            {
+                wVk = 0,
+                wScan = c,
+                dwFlags = KEYEVENTF_UNICODE | (keyUp ? KEYEVENTF_KEYUP : 0),
+                dwExtraInfo = ExtraInfoTag,
+            },
+        },
+    };
+
     /// <summary>Presses and releases a key, with its modifiers held around it.</summary>
     public static void PressKey(KeyCombo combo)
     {
