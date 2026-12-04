@@ -12,7 +12,7 @@
     <ApplicationIcon>Assets\TopZ.ico</ApplicationIcon>
 
     <!-- Version: bump this for every release and add a CHANGELOG entry. -->
-    <Version>1.2.0</Version>
+    <Version>2.0.0</Version>
     <Product>TopZ AutoClicker</Product>
     <AssemblyTitle>TopZ AutoClicker</AssemblyTitle>
     <Description>Windows autoclicker with configurable hotkeys and a reliable emergency stop.</Description>

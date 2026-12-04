@@ -18,6 +18,22 @@ public sealed class MainViewModel : INotifyPropertyChanged
         _s = settings;
     }
 
+    /// <summary>The sequence editor (Sequence tab).</summary>
+    public SequenceViewModel Sequence { get; } = new();
+
+    public RunMode Mode
+    {
+        get => _s.Mode;
+        set
+        {
+            if (Set(_s.Mode, value, v => _s.Mode = v))
+            {
+                OnChanged(nameof(StartLabel));
+                OnChanged(nameof(CountLabel));
+            }
+        }
+    }
+
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public AppSettings Settings => _s;
@@ -116,7 +132,13 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private string _elapsedText = "0:00:00";
     public string ElapsedText { get => _elapsedText; private set => Set(_elapsedText, value, v => _elapsedText = v); }
 
-    public string StartLabel => $"Start ({StartStopHotkey})";
+    public string StartLabel => Mode == RunMode.Sequence ? $"Start sequence ({StartStopHotkey})" : $"Start clicking ({StartStopHotkey})";
+
+    public string CountLabel => Mode == RunMode.Sequence ? "Loops" : "Count";
+
+    private string _stepText = "";
+    /// <summary>"Step 3 / 7" while a sequence runs.</summary>
+    public string StepText { get => _stepText; set => Set(_stepText, value, v => _stepText = v); }
     public string StopLabel => $"Stop ({StartStopHotkey})";
 
     public void SetStatus(StatusKind kind, string text)

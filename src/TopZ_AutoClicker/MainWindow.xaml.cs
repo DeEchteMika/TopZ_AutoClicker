@@ -8,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using TopZ_AutoClicker.Core;
+using TopZ_AutoClicker.Core.Sequence;
 using TopZ_AutoClicker.Input;
 using TopZ_AutoClicker.UI;
 
@@ -27,6 +28,8 @@ public partial class MainWindow : Window
     private PositionPicker? _picker;
     private PickerHintWindow? _pickerHint;
     private UpdateInfo? _update;
+    private TaskCompletionSource<(int X, int Y)?>? _pickResult;
+    private int _sequenceStepCount;
 
     /// <summary>Started by the updater right after installing a new version.</summary>
     private static readonly bool LaunchedAfterUpdate =
@@ -41,8 +44,13 @@ public partial class MainWindow : Window
         _vm = new MainViewModel(SettingsStore.Load());
         DataContext = _vm;
 
+        SequenceEditor.PickPosition = PickPositionAsync;
+        SequenceEditor.ReportStatus = (kind, text) => _vm.SetStatus(kind, text);
+        if (_vm.Settings.LastProfilePath is { } last && File.Exists(last)) SequenceEditor.OpenProfile(last, quiet: true);
+        ModeTabs.SelectedIndex = _vm.Mode == RunMode.Sequence ? 1 : 0;
+
         _progressTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
-        _progressTimer.Tick += (_, _) => _vm.SetProgress(_engine.Count, _engine.Elapsed);
+        _progressTimer.Tick += (_, _) => UpdateProgress();
 
         _engine.Stopped += (reason, error) => Dispatcher.BeginInvoke(() => OnRunStopped(reason, error));
         _guard.StopRequested += reason => _engine.Stop(reason);
@@ -200,7 +208,8 @@ public partial class MainWindow : Window
         if (Keyboard.FocusedElement is System.Windows.Controls.TextBox box)
             box.GetBindingExpression(System.Windows.Controls.TextBox.TextProperty)?.UpdateSource();
 
-        var problem = Validate(_vm.Settings);
+        var sequence = _vm.Mode == RunMode.Sequence;
+        var problem = Validate(_vm.Settings) ?? (sequence ? ValidateSequence() : ValidateSimple(_vm.Settings));
         if (problem is not null)
         {
             _vm.SetStatus(StatusKind.Warning, problem);
@@ -209,11 +218,31 @@ public partial class MainWindow : Window
 
         SettingsStore.Save(_vm.Settings);
 
+        RunPlan plan;
+        (int, int)? fixedPoint;
+        if (sequence)
+        {
+            var seq = _vm.Sequence;
+            var steps = ProfileStore.CloneSteps(seq.Steps);
+            _sequenceStepCount = steps.Count;
+            plan = RunPlan.ForSequence(steps, seq.Repeat == RepeatMode.Count ? seq.RepeatCount : null,
+                _vm.MaxRunEnabled ? _vm.Settings.MaxRunTime : null);
+
+            // Steps that move the cursor make it jump around, so the corner stop follows the
+            // physical mouse movement instead, starting from where the cursor is now.
+            var movesCursor = steps.Any(st => st is MoveStep || st is ClickStep { Position: PositionMode.Fixed });
+            fixedPoint = movesCursor ? ScreenInfo.TryGetCursorPosition() : null;
+        }
+        else
+        {
+            plan = RunPlan.From(_vm.Settings);
+            fixedPoint = _vm.Action == ActionKind.Mouse && _vm.Position == PositionMode.Fixed
+                ? (_vm.FixedX, _vm.FixedY)
+                : null;
+        }
+
         try
         {
-            var fixedPoint = _vm.Action == ActionKind.Mouse && _vm.Position == PositionMode.Fixed
-                ? (_vm.FixedX, _vm.FixedY)
-                : ((int, int)?)null;
             _guard.Arm(_vm.StartStopHotkey, _vm.EmergencyHotkey, _vm.CornerStopEnabled, fixedPoint);
         }
         catch (Win32Exception ex)
@@ -230,9 +259,19 @@ public partial class MainWindow : Window
 
         _vm.IsRunning = true;
         _vm.SetProgress(0, TimeSpan.Zero);
+        _vm.StepText = "";
         _vm.SetStatus(StatusKind.Running, RunningText());
-        _engine.Start(RunPlan.From(_vm.Settings));
+        _engine.Start(plan);
         _progressTimer.Start();
+    }
+
+    private void UpdateProgress()
+    {
+        _vm.SetProgress(_engine.Count, _engine.Elapsed);
+        if (_vm.Mode != RunMode.Sequence) return;
+        var step = _engine.CurrentStep;
+        _vm.StepText = step >= 0 ? $"Step {step + 1} / {_sequenceStepCount}" : "";
+        _vm.Sequence.SetCurrentStep(step);
     }
 
     private void OnRunStopped(StopReason reason, Exception? error)
@@ -241,6 +280,8 @@ public partial class MainWindow : Window
         _programWatcher.Stop();
         _progressTimer.Stop();
         _vm.SetProgress(_engine.Count, _engine.Elapsed);
+        _vm.StepText = "";
+        _vm.Sequence.SetCurrentStep(-1);
         _vm.IsRunning = false;
 
         var count = _engine.Count.ToString("N0");
@@ -274,25 +315,24 @@ public partial class MainWindow : Window
         if (_engine.KeysLeftDown)
         {
             _vm.SetStatus(StatusKind.Warning,
-                $"Windows blocked releasing {_vm.Key} (an administrator program was in front). Press it once yourself to release it.");
+                "Windows blocked releasing a held key (an administrator program was in front). Press that key once yourself to release it.");
         }
     }
 
     private string RunningText()
     {
         var stopKeys = $"{_vm.StartStopHotkey} or {_vm.EmergencyHotkey}";
-        return _vm.CornerStopEnabled ? $"Running. Stop: {stopKeys}, or a screen corner." : $"Running. Stop: {stopKeys}.";
+        var what = _vm.Mode == RunMode.Sequence ? $"Running \"{_vm.Sequence.ProfileName ?? "New sequence"}\"" : "Running";
+        return _vm.CornerStopEnabled ? $"{what}. Stop: {stopKeys}, or a screen corner." : $"{what}. Stop: {stopKeys}.";
     }
 
-    private string ActionNoun() => _vm.Action == ActionKind.Mouse ? "clicks" : "key presses";
+    private string ActionNoun() =>
+        _vm.Mode == RunMode.Sequence ? (_engine.Count == 1 ? "loop" : "loops")
+        : _vm.Action == ActionKind.Mouse ? "clicks" : "key presses";
 
-    /// <summary>Returns what is wrong with the settings, or null when a run can start.</summary>
+    /// <summary>Checks that apply to both modes. Returns what is wrong, or null.</summary>
     private static string? Validate(AppSettings s)
     {
-        if (s.Interval <= TimeSpan.Zero)
-            return "Set an interval of at least 1 ms.";
-        if (s.Repeat == RepeatMode.Count && s.RepeatCount < 1)
-            return "Set the number of repeats to at least 1.";
         if (s.MaxRunEnabled && s.MaxRunTime <= TimeSpan.Zero)
             return "Set a maximum run time, or turn it off.";
         if (s.ProgramStopEnabled && (s.ProgramStopCount < 1 || s.ProgramStopSeconds < 1))
@@ -301,6 +341,16 @@ public partial class MainWindow : Window
             return "Set both the start/stop and the emergency stop hotkey.";
         if (s.StartStopHotkey.VirtualKey == s.EmergencyHotkey.VirtualKey)
             return "Use different keys for start/stop and emergency stop.";
+        return null;
+    }
+
+    /// <summary>Checks for the Simple tab. Returns what is wrong, or null.</summary>
+    private static string? ValidateSimple(AppSettings s)
+    {
+        if (s.Interval <= TimeSpan.Zero)
+            return "Set an interval of at least 1 ms.";
+        if (s.Repeat == RepeatMode.Count && s.RepeatCount < 1)
+            return "Set the number of repeats to at least 1.";
 
         if (s.Action == ActionKind.Keyboard)
         {
@@ -318,6 +368,56 @@ public partial class MainWindow : Window
         }
 
         return null;
+    }
+
+    /// <summary>Checks for the Sequence tab. Returns what is wrong (naming the step), or null.</summary>
+    private string? ValidateSequence()
+    {
+        var seq = _vm.Sequence;
+        var s = _vm.Settings;
+        if (seq.Steps.Count == 0)
+            return "The sequence has no steps yet. Add some on the Sequence tab.";
+        if (seq.Repeat == RepeatMode.Count && seq.RepeatCount < 1)
+            return "Set the number of runs to at least 1.";
+
+        bool IsHotkey(int vk) => vk == s.StartStopHotkey.VirtualKey || vk == s.EmergencyHotkey.VirtualKey;
+        foreach (var step in seq.Steps)
+        {
+            var at = $"Step {step.Number}: ";
+            switch (step)
+            {
+                case ClickStep { Position: PositionMode.Fixed } c when !ScreenInfo.IsOnScreen(c.X, c.Y):
+                    return at + $"position {c.X}, {c.Y} is not on any screen. Pick it again.";
+                case ClickStep { Position: PositionMode.Fixed } c when s.CornerStopEnabled && ScreenInfo.IsInCorner(c.X, c.Y):
+                    return at + "the position is in a screen corner, which is the emergency stop. Pick a spot a few pixels away.";
+                case MoveStep m when !ScreenInfo.IsOnScreen(m.X, m.Y):
+                    return at + $"position {m.X}, {m.Y} is not on any screen. Pick it again.";
+                case MoveStep m when s.CornerStopEnabled && ScreenInfo.IsInCorner(m.X, m.Y):
+                    return at + "the position is in a screen corner, which is the emergency stop. Pick a spot a few pixels away.";
+                case KeyStep k when k.Key.IsEmpty:
+                    return at + "choose the key to press.";
+                case KeyStep k when IsHotkey(k.Key.VirtualKey):
+                    return at + $"{k.Key} is one of your hotkeys, so it would stop the run itself.";
+                case TypeTextStep t when t.Text.Length == 0:
+                    return at + "the text to type is empty.";
+                case TypeTextStep t when (t.Text.Contains('\n') && IsHotkey(0x0D)) || (t.Text.Contains('\t') && IsHotkey(0x09)):
+                    return at + "the text has a line break or tab, and Enter or Tab is one of your hotkeys.";
+                case ScrollStep sc when sc.Amount < 1:
+                    return at + "scroll at least 1 notch.";
+            }
+        }
+        return null;
+    }
+
+    // ---- Tabs -------------------------------------------------------------------------------
+
+    private void ModeTabs_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        // SelectionChanged also bubbles up from lists and combo boxes inside the tabs.
+        if (!ReferenceEquals(e.OriginalSource, ModeTabs)) return;
+        // Simple and Sequence choose what Start runs; Settings keeps the last one.
+        if (ModeTabs.SelectedIndex == 0) _vm.Mode = RunMode.Simple;
+        else if (ModeTabs.SelectedIndex == 1) _vm.Mode = RunMode.Sequence;
     }
 
     // ---- Hotkeys ---------------------------------------------------------------------------
@@ -350,12 +450,27 @@ public partial class MainWindow : Window
 
     // ---- Position picker --------------------------------------------------------------------
 
-    private void PickButton_Click(object sender, RoutedEventArgs e)
+    private async void PickButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_picker is not null || _vm.IsRunning) return;
+        if (await PickPositionAsync() is { } p)
+        {
+            _vm.FixedX = p.X;
+            _vm.FixedY = p.Y;
+            _vm.Position = PositionMode.Fixed;
+        }
+    }
+
+    /// <summary>
+    /// Hides the window and lets the user click a spot on screen.
+    /// Returns the point in physical pixels, or null when cancelled.
+    /// </summary>
+    private Task<(int X, int Y)?> PickPositionAsync()
+    {
+        if (_picker is not null || _vm.IsRunning) return Task.FromResult<(int X, int Y)?>(null);
 
         _picker = new PositionPicker();
         _pickerHint = new PickerHintWindow();
+        _pickResult = new TaskCompletionSource<(int X, int Y)?>();
         _picker.Moved += (x, y) => _pickerHint?.Follow(x, y);
         _picker.Finished += OnPickFinished;
 
@@ -368,12 +483,13 @@ public partial class MainWindow : Window
             _picker = null;
             _pickerHint = null;
             _vm.SetStatus(StatusKind.Error, ex.Message);
-            return;
+            return Task.FromResult<(int X, int Y)?>(null);
         }
 
         Hide();
         _pickerHint.Show();
         if (ScreenInfo.TryGetCursorPosition() is { } cursor) _pickerHint.Follow(cursor.X, cursor.Y);
+        return _pickResult.Task;
     }
 
     private void OnPickFinished((int X, int Y)? point)
@@ -385,23 +501,22 @@ public partial class MainWindow : Window
         Show();
         Activate();
 
-        if (point is { } p)
-        {
-            _vm.FixedX = p.X;
-            _vm.FixedY = p.Y;
-            _vm.Position = PositionMode.Fixed;
-            _vm.SetStatus(StatusKind.Idle, $"Position set to {p.X}, {p.Y}.");
-        }
-        else
-        {
-            _vm.SetStatus(StatusKind.Idle, "Picking cancelled.");
-        }
+        _vm.SetStatus(StatusKind.Idle, point is { } p ? $"Position set to {p.X}, {p.Y}." : "Picking cancelled.");
+        var result = _pickResult;
+        _pickResult = null;
+        result?.TrySetResult(point);
     }
 
     // ---- Closing ------------------------------------------------------------------------------
 
     protected override void OnClosing(CancelEventArgs e)
     {
+        if (!_vm.IsRunning && !SequenceEditor.ConfirmDiscardChanges())
+        {
+            e.Cancel = true;
+            return;
+        }
+
         _engine.StopAndWait(TimeSpan.FromSeconds(2));
         _picker?.Dispose();
         _pickerHint?.Close();
@@ -412,6 +527,7 @@ public partial class MainWindow : Window
 
         if (Keyboard.FocusedElement is System.Windows.Controls.TextBox box)
             box.GetBindingExpression(System.Windows.Controls.TextBox.TextProperty)?.UpdateSource();
+        _vm.Settings.LastProfilePath = _vm.Sequence.ProfilePath;
         SettingsStore.Save(_vm.Settings);
 
         base.OnClosing(e);

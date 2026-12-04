@@ -54,6 +54,7 @@ public static class SettingsStore
         if (!Enum.IsDefined(s.KeyMode)) s.KeyMode = d.KeyMode;
         if (!Enum.IsDefined(s.Repeat)) s.Repeat = d.Repeat;
         if (!Enum.IsDefined(s.Position)) s.Position = d.Position;
+        if (!Enum.IsDefined(s.Mode)) s.Mode = d.Mode;
 
         // Same limits as the input fields in the window.
         s.IntervalHours = Math.Clamp(s.IntervalHours, 0, 9999);

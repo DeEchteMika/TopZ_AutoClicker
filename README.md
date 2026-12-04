@@ -1,7 +1,7 @@
 # TopZ AutoClicker
 
-A Windows autoclicker that is as easy to use as OP AutoClicker, with a stop that always works.
-Built in versions: v1 covers everything OP AutoClicker does; sequences, recording and smart waiting follow.
+A Windows autoclicker that is as easy to use as OP AutoClicker, with a stop that always works,
+and sequences of steps you can save as profiles. Recording and smart waiting follow.
 
 ![TopZ AutoClicker](docs/screenshot.png)
 
@@ -18,11 +18,23 @@ Older versions (v1.0.0 – v1.1.1) need to be replaced by hand once.
 
 ## Features
 
+### Simple clicker
+
 - **Interval** in hours, minutes, seconds and milliseconds (down to 1 ms, with precise timing that doesn't drift)
 - **Mouse click:** left, right or middle button; single or double click
 - **Key press:** any key, with Ctrl/Shift/Alt/Win; press it every interval, or **hold it down** until the run stops
 - **Repeat** a set number of times, or until stopped
 - **Position:** the current cursor, or a fixed spot that you **pick by clicking on screen**
+
+### Sequences and profiles (v2)
+
+- Build a **sequence of steps**: click (at the cursor or a picked spot), move the mouse, wait, type text (any characters), press or hold a key, scroll
+- Edit, duplicate, reorder and delete steps; run the sequence once, N times or until stopped
+- While it runs, the current step is highlighted
+- **Save sequences as profiles** (JSON files), for example "bulk delete" or "form test", and open them again; the last one reopens at startup
+
+### Safety and settings
+
 - **Hotkeys you can change:** start/stop (default **F6**) and emergency stop (default **Esc**)
 - **Stops that always work:**
   - the start/stop key and the emergency key, even while the run holds a key or modifier down
@@ -44,8 +56,8 @@ Older versions (v1.0.0 – v1.1.1) need to be replaced by hand once.
 
 | Version | What |
 |---|---|
-| **v1** | OP AutoClicker level, configurable hotkeys, emergency stop; v1.1 adds the runaway stop |
-| v2 | Sequences of steps (click, wait, type, press key), profiles saved as JSON |
+| **v1** | OP AutoClicker level, configurable hotkeys, emergency stop; v1.1 adds the runaway stop, v1.2 automatic updates |
+| **v2** | Sequences of steps (click, move, wait, type, press key, scroll), profiles saved as JSON |
 | v3 | Record mouse and keyboard into an editable sequence |
 | v4 | Wait for a pixel color or image, random variation, small always-on-top overlay |
 

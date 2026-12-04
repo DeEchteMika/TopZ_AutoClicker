@@ -22,6 +22,8 @@ public enum PositionMode { CurrentCursor, Fixed }
 
 public enum RepeatMode { Count, UntilStopped }
 
+public enum RunMode { Simple, Sequence }
+
 /// <summary>
 /// Everything the user can set in the main window. Saved as JSON between sessions.
 /// </summary>
@@ -67,6 +69,12 @@ public sealed class AppSettings
 
     // Updates
     public bool CheckForUpdates { get; set; } = true;
+
+    // Mode and sequence
+    public RunMode Mode { get; set; } = RunMode.Simple;
+
+    /// <summary>The profile that was open last time, reopened at startup.</summary>
+    public string? LastProfilePath { get; set; }
 
     [JsonIgnore]
     public TimeSpan Interval =>

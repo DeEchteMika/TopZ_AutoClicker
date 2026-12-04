@@ -5,6 +5,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-04
+
+Sequences and profiles.
+
+### Added
+- **Sequence tab:** build a list of steps that run in order, once, a set number of times, or until stopped.
+  - Step types: **Click** (left/right/middle, single/double, at the cursor or at a spot you pick on screen), **Move mouse**, **Wait**, **Type text** (any characters, also é, € and emoji; a new line presses Enter; optional pause between keys), **Press key** (any key or combination, tap or hold for a time) and **Scroll** (up/down, number of notches).
+  - Add a step after the selected one, edit it on the right, duplicate, move up/down and delete it. Keyboard: Del, Ctrl+↑/↓, Ctrl+D.
+  - While running, the step being done is highlighted and the status bar shows the step and the number of loops.
+- **Profiles:** save a sequence as a profile and open it again later, for example "bulk delete" or "form test".
+  - Profiles are JSON files in `%AppData%\TopZ AutoClicker\Profiles`, picked from a list; *Open…* and *Save as…* also work with files anywhere.
+  - New, Open…, Save (Ctrl+S), Save as…, Delete, and a button to show the profiles folder.
+  - Unsaved changes are marked with `*`; the app asks before they would be lost (new, open, another profile, closing the app).
+  - The last profile is opened again when the app starts.
+- All safety stops work for sequences too: hotkeys, screen corners, maximum run time and the program-opening stop. A key a step holds is always released when the run stops.
+- Checks before a sequence starts, naming the step that has a problem (position off-screen or in a corner, empty text, a key that is also a hotkey).
+
+### Changed
+- The window has three tabs: **Simple** (the clicker from v1), **Sequence** and **Settings** (hotkeys, safety and updates, which apply to both). Start runs the mode of the tab you used last.
+- The Start button says what it starts: *Start clicking* or *Start sequence*.
+
 ## [1.2.0] - 2026-12-04
 
 ### Added
@@ -51,7 +72,8 @@ First release: everything OP AutoClicker does, plus a stop that always works.
 - App icon, self-contained single-file release build (`build-release.ps1`).
 - Project setup: .NET 8 WPF solution, GPL-3.0 license.
 
-[Unreleased]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v1.2.0...v2.0.0
 [1.2.0]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v1.0.0...v1.1.0
