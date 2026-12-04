@@ -10,11 +10,22 @@ and sequences of steps you can save as profiles. Recording and smart waiting fol
 Get `TopZ_AutoClicker-vX.Y.Z-win-x64.exe` from the [latest release](https://github.com/DeEchteMika/TopZ_AutoClicker/releases/latest).
 It is one self-contained file: no installer and no .NET needed. Windows 10 or 11, 64-bit.
 
-Windows SmartScreen may warn the first time because the file is not code-signed: choose **More info → Run anyway**.
-Each release lists a SHA-256 checksum so you can check the download.
-
 Already have it? From v1.2.0 on, the app tells you when a new version is out and installs it with one click.
 Older versions (v1.0.0 – v1.1.1) need to be replaced by hand once.
+
+### Windows blocks the app?
+
+TopZ AutoClicker is not code-signed yet, and every new version is a file Windows hasn't seen before. Depending on your settings, Windows may stop it the first time:
+
+**"Windows protected your PC" (SmartScreen)**
+Click **More info → Run anyway**. You only need to do this once per version.
+
+**"Smart App Control blocked a file that may be unsafe"**
+Smart App Control blocks unknown, unsigned programs and has no "Run anyway" button. What you can do:
+- **Wait, delete the file and download it again.** Smart App Control checks programs with Microsoft's cloud. A new version is often allowed after a while, once Microsoft has seen and scanned it. Delete the blocked file, download it again from the release page and start the new download.
+- **Or turn Smart App Control off:** Windows Security → App & browser control → Smart App Control settings → Off. Microsoft Defender's antivirus keeps protecting your PC. On up-to-date Windows 11 (24H2/25H2) you can turn it back on later; on older versions that needs a reset of Windows.
+
+**Is it safe?** The full source code is on this page, and every release lists a SHA-256 checksum. Compare it with your download (`Get-FileHash` in PowerShell) to check the file wasn't changed. Code signing is planned, so Windows will trust new versions sooner.
 
 ## Features
 
