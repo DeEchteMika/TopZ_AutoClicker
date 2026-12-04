@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-04
+
+### Fixed
+- The window froze ("Not responding") at 100% during **Update now**. Windows scans a new program file when it is written and started, which can take seconds (longer in a OneDrive folder), and that happened on the thread that draws the window. Installing and starting the new version now run in the background; the bar shows *Checking and installing…* and *Starting…*. Measured: the longest pause went from 1.5 s to 5 ms.
+- If the new version is installed but can't be started, the status bar says so instead of showing an error.
+
+Note: the update *to* 2.1.1 still uses the old updater, so it can freeze one last time. Wait a few seconds; it finishes by itself.
+
 ## [2.1.0] - 2026-12-04
 
 ### Added
@@ -82,7 +90,8 @@ First release: everything OP AutoClicker does, plus a stop that always works.
 - App icon, self-contained single-file release build (`build-release.ps1`).
 - Project setup: .NET 8 WPF solution, GPL-3.0 license.
 
-[Unreleased]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v2.1.1...HEAD
+[2.1.1]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v1.2.0...v2.0.0
 [1.2.0]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v1.1.1...v1.2.0

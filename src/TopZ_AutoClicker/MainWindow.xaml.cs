@@ -146,16 +146,32 @@ public partial class MainWindow : Window
         if (!SequenceEditor.ConfirmDiscardChanges()) return;
 
         _vm.IsUpdating = true;
-        var progress = new Progress<double>(p => _vm.UpdateBannerText = $"Downloading {update.Tag}… {p:P0}");
+        // Created here, so progress reports come back to this (UI) thread.
+        var progress = new Progress<double>(p => _vm.UpdateBannerText = p < 1
+            ? $"Downloading {update.Tag}… {p:P0}"
+            : $"Checking and installing {update.Tag}…");
         try
         {
-            await UpdateService.InstallAsync(update, exe, progress);
-            _vm.UpdateBannerText = $"Installed {update.Tag}. Restarting…";
+            // Everything that touches the new .exe runs in the background: Windows scans a new
+            // program file when it is written and when it starts, which can take several seconds,
+            // and the window must keep responding meanwhile.
+            await Task.Run(() => UpdateService.InstallAsync(update, exe, progress));
+
+            _vm.UpdateBannerText = $"Starting {update.Tag}…";
             _vm.Settings.LastProfilePath = _vm.Sequence.ProfilePath;
             SaveWindowSize();
             SettingsStore.Save(_vm.Settings);
+            try
+            {
+                await Task.Run(() => Process.Start(new ProcessStartInfo(exe, UpdatedArgument) { UseShellExecute = false }));
+            }
+            catch (Win32Exception)
+            {
+                _vm.UpdateBannerText = null;
+                _vm.SetStatus(StatusKind.Warning, $"{update.Tag} is installed, but couldn't be started. Close this window and start TopZ AutoClicker again.");
+                return;
+            }
             _closingForUpdate = true;
-            Process.Start(new ProcessStartInfo(exe, UpdatedArgument) { UseShellExecute = false });
             Application.Current.Shutdown();
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
