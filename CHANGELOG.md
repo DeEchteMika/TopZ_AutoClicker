@@ -19,6 +19,7 @@ Sequences and profiles.
   - New, Open…, Save (Ctrl+S), Save as…, Delete, and a button to show the profiles folder.
   - Unsaved changes are marked with `*`; the app asks before they would be lost (new, open, another profile, closing the app).
   - The last profile is opened again when the app starts.
+  - A damaged or hand-edited profile gives a clear message instead of an error, and a profile from a newer version of the app says so.
 - All safety stops work for sequences too: hotkeys, screen corners, maximum run time and the program-opening stop. A key a step holds is always released when the run stops.
 - Checks before a sequence starts, naming the step that has a problem (position off-screen or in a corner, empty text, a key that is also a hotkey).
 

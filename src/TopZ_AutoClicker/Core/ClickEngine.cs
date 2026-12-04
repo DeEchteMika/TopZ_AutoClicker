@@ -257,7 +257,7 @@ public sealed class ClickEngine
                 return WaitFor(clock, TimeSpan.FromMilliseconds(wait.Milliseconds), deadline, stop);
 
             case TypeTextStep type:
-                foreach (var c in type.Text)
+                foreach (var c in InputSender.SplitForTyping(type.Text))
                 {
                     if (stop.IsSet) return false;
                     InputSender.TypeChar(c);

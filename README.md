@@ -3,7 +3,7 @@
 A Windows autoclicker that is as easy to use as OP AutoClicker, with a stop that always works,
 and sequences of steps you can save as profiles. Recording and smart waiting follow.
 
-![TopZ AutoClicker](docs/screenshot.png)
+![TopZ AutoClicker: a sequence of steps](docs/screenshot-sequence.png)
 
 ## Download
 
@@ -19,6 +19,8 @@ Older versions (v1.0.0 – v1.1.1) need to be replaced by hand once.
 ## Features
 
 ### Simple clicker
+
+![Simple clicker](docs/screenshot-simple.png)
 
 - **Interval** in hours, minutes, seconds and milliseconds (down to 1 ms, with precise timing that doesn't drift)
 - **Mouse click:** left, right or middle button; single or double click

@@ -77,6 +77,7 @@ public sealed class SequenceViewModel : INotifyPropertyChanged
     /// <summary>True when the file lives in the profiles folder (so it shows in the list and can be deleted there).</summary>
     public bool IsInProfilesFolder =>
         ProfilePath is not null &&
+        string.Equals(Path.GetExtension(ProfilePath), ProfileStore.Extension, StringComparison.OrdinalIgnoreCase) &&
         string.Equals(Path.GetDirectoryName(Path.GetFullPath(ProfilePath)), Path.GetFullPath(ProfileStore.FolderPath), StringComparison.OrdinalIgnoreCase);
 
     private bool _isDirty;

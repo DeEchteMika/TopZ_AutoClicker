@@ -116,7 +116,8 @@ public partial class SequenceView : UserControl
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control)
+        // A key box that is listening gets Ctrl+S as a key to record, not as Save.
+        if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control && Keyboard.FocusedElement is not KeyCaptureBox { IsCapturing: true })
         {
             e.Handled = true;
             Save();

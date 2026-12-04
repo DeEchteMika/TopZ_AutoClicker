@@ -31,6 +31,9 @@ public sealed class KeyCaptureBox : Button
         UpdateText();
     }
 
+    /// <summary>True while waiting for a key press.</summary>
+    public bool IsCapturing => _capturing;
+
     public KeyCombo Combo
     {
         get => (KeyCombo)GetValue(ComboProperty);

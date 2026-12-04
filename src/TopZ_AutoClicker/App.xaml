@@ -23,6 +23,7 @@
         <ui:EnumVisibilityConverter x:Key="EnumVisibility" />
         <ui:InverseBoolConverter x:Key="Not" />
         <ui:ZeroVisibleConverter x:Key="ZeroVisible" />
+        <ui:BoolRadioConverter x:Key="BoolRadio" />
         <ui:NotVisibleConverter x:Key="NotVisible" />
         <BooleanToVisibilityConverter x:Key="BoolVisibility" />
 

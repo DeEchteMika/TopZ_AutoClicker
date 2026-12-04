@@ -53,20 +53,45 @@ public static class InputSender
     /// Types one character as Unicode input, so any character works whatever the keyboard layout.
     /// A line break presses Enter and a tab presses Tab, which programs handle more reliably.
     /// </summary>
-    public static void TypeChar(char c)
+    public static void TypeChar(string character)
     {
-        switch (c)
+        switch (character)
         {
-            case '\r':
-                return; // "\r\n" is one line break: Enter is sent for the '\n'
-            case '\n':
+            case "\r\n" or "\r" or "\n":
                 PressKey(new KeyCombo(0x0D));
                 return;
-            case '\t':
+            case "\t":
                 PressKey(new KeyCombo(0x09));
                 return;
         }
-        Send(new[] { Unicode(c, keyUp: false), Unicode(c, keyUp: true) });
+
+        // Characters outside the basic range (like emoji) are two UTF-16 units: send them in one go.
+        var inputs = new List<INPUT>();
+        foreach (var unit in character) inputs.Add(Unicode(unit, keyUp: false));
+        foreach (var unit in character) inputs.Add(Unicode(unit, keyUp: true));
+        Send(inputs.ToArray());
+    }
+
+    /// <summary>Splits text into what <see cref="TypeChar"/> types at once: whole characters, and "\r\n" as one line break.</summary>
+    public static IEnumerable<string> SplitForTyping(string text)
+    {
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (text[i] == '\r' && i + 1 < text.Length && text[i + 1] == '\n')
+            {
+                yield return "\r\n";
+                i++;
+            }
+            else if (char.IsHighSurrogate(text[i]) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
+            {
+                yield return text.Substring(i, 2);
+                i++;
+            }
+            else
+            {
+                yield return text[i].ToString();
+            }
+        }
     }
 
     private static INPUT Unicode(char c, bool keyUp) => new()

@@ -53,25 +53,48 @@ public static class ProfileStore
     /// <summary>Loads a profile. Throws <see cref="ProfileException"/> with a readable message when it can't.</summary>
     public static Profile Load(string path)
     {
-        Profile? profile;
+        var name = Path.GetFileName(path);
+        string json;
         try
         {
-            profile = JsonSerializer.Deserialize<Profile>(File.ReadAllText(path), Options);
+            json = File.ReadAllText(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
+        {
+            throw new ProfileException($"Couldn't open \"{name}\": {ex.Message}", ex);
+        }
+
+        // Check the format version first, so a file from a newer app version gets a clear message
+        // even when it contains step types this version doesn't know.
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.ValueKind == JsonValueKind.Object &&
+                doc.RootElement.TryGetProperty("formatVersion", out var v) &&
+                v.TryGetInt32(out var version) && version > Profile.CurrentFormatVersion)
+            {
+                throw new ProfileException($"\"{name}\" was made by a newer version of TopZ AutoClicker. Update the app to open it.");
+            }
         }
         catch (JsonException ex)
         {
-            throw new ProfileException($"\"{Path.GetFileName(path)}\" is not a valid TopZ AutoClicker profile ({ex.Message}).", ex);
+            throw new ProfileException($"\"{name}\" is not a valid TopZ AutoClicker profile ({ex.Message}).", ex);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+
+        Profile? profile;
+        try
         {
-            throw new ProfileException($"Couldn't open \"{Path.GetFileName(path)}\": {ex.Message}", ex);
+            profile = JsonSerializer.Deserialize<Profile>(json, Options);
+        }
+        catch (Exception ex) when (ex is JsonException or NotSupportedException or InvalidOperationException or ArgumentException)
+        {
+            // NotSupportedException: a step without a known "type" (it must be the first field of a step).
+            throw new ProfileException($"\"{name}\" is not a valid TopZ AutoClicker profile ({ex.Message}).", ex);
         }
 
-        if (profile is null) throw new ProfileException($"\"{Path.GetFileName(path)}\" is empty.");
-        if (profile.FormatVersion > Profile.CurrentFormatVersion)
-            throw new ProfileException($"\"{Path.GetFileName(path)}\" was made by a newer version of TopZ AutoClicker. Update the app to open it.");
+        if (profile is null) throw new ProfileException($"\"{name}\" is empty.");
 
-        profile.Steps = profile.Steps.Where(s => s is not null).ToList();
+        profile.Steps = (profile.Steps ?? new List<Step>()).Where(s => s is not null).ToList();
         if (!Enum.IsDefined(profile.Repeat)) profile.Repeat = RepeatMode.Count;
         profile.RepeatCount = Math.Clamp(profile.RepeatCount, 1, 999_999_999);
         return profile;

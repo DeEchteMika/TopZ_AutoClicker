@@ -28,6 +28,7 @@ public partial class MainWindow : Window
     private PositionPicker? _picker;
     private PickerHintWindow? _pickerHint;
     private UpdateInfo? _update;
+    private bool _closingForUpdate;
     private TaskCompletionSource<(int X, int Y)?>? _pickResult;
     private int _sequenceStepCount;
 
@@ -46,7 +47,8 @@ public partial class MainWindow : Window
 
         SequenceEditor.PickPosition = PickPositionAsync;
         SequenceEditor.ReportStatus = (kind, text) => _vm.SetStatus(kind, text);
-        if (_vm.Settings.LastProfilePath is { } last && File.Exists(last)) SequenceEditor.OpenProfile(last, quiet: true);
+        if (_vm.Settings.LastProfilePath is { } last && File.Exists(last) && !SequenceEditor.OpenProfile(last, quiet: true))
+            _vm.Settings.LastProfilePath = null; // don't try a broken file again next time
         ModeTabs.SelectedIndex = _vm.Mode == RunMode.Sequence ? 1 : 0;
 
         _progressTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
@@ -134,13 +136,18 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Ask about unsaved sequence changes now: once the update is installed the app restarts.
+        if (!SequenceEditor.ConfirmDiscardChanges()) return;
+
         _vm.IsUpdating = true;
         var progress = new Progress<double>(p => _vm.UpdateBannerText = $"Downloading {update.Tag}… {p:P0}");
         try
         {
             await UpdateService.InstallAsync(update, exe, progress);
             _vm.UpdateBannerText = $"Installed {update.Tag}. Restarting…";
+            _vm.Settings.LastProfilePath = _vm.Sequence.ProfilePath;
             SettingsStore.Save(_vm.Settings);
+            _closingForUpdate = true;
             Process.Start(new ProcessStartInfo(exe, UpdatedArgument) { UseShellExecute = false });
             Application.Current.Shutdown();
         }
@@ -511,13 +518,14 @@ public partial class MainWindow : Window
 
     protected override void OnClosing(CancelEventArgs e)
     {
-        if (!_vm.IsRunning && !SequenceEditor.ConfirmDiscardChanges())
+        // Stop a run first, so the question about unsaved changes can always be asked.
+        _engine.StopAndWait(TimeSpan.FromSeconds(2));
+        if (!_closingForUpdate && !SequenceEditor.ConfirmDiscardChanges())
         {
             e.Cancel = true;
             return;
         }
 
-        _engine.StopAndWait(TimeSpan.FromSeconds(2));
         _picker?.Dispose();
         _pickerHint?.Close();
         _guard.Dispose();
