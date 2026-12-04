@@ -148,8 +148,6 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
-                    </StackPanel>
-                    <StackPanel Grid.Column="2">
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource CardTitle}" Text="REPEAT" />
@@ -164,6 +162,8 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource CardTitle}" Text="CURSOR POSITION" />
@@ -185,20 +185,6 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
-                    </StackPanel>
-                </Grid>
-            </TabItem>
-            <TabItem Header="Sequence">
-                <ui:SequenceView x:Name="SequenceEditor" DataContext="{Binding Sequence}" Height="410" Margin="0,0,0,10" />
-            </TabItem>
-            <TabItem Header="Settings">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="10" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0">
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource CardTitle}" Text="HOTKEYS AND SAFETY" />
@@ -250,7 +236,19 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
-                    <StackPanel Grid.Column="2">
+                </Grid>
+            </TabItem>
+            <TabItem Header="Sequence">
+                <ui:SequenceView x:Name="SequenceEditor" DataContext="{Binding Sequence}" Height="410" Margin="0,0,0,10" />
+            </TabItem>
+            <TabItem Header="Settings">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource CardTitle}" Text="UPDATES" />
@@ -264,6 +262,8 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
                     </StackPanel>
                 </Grid>
             </TabItem>
