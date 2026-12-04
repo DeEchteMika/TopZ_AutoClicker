@@ -194,7 +194,7 @@ public partial class MainWindow : Window
         {
             if (!ScreenInfo.IsOnScreen(s.FixedX, s.FixedY))
                 return $"Position {s.FixedX}, {s.FixedY} is not on any screen. Pick it again.";
-            if (s.CornerStopEnabled && ScreenInfo.IsInOuterCorner(s.FixedX, s.FixedY))
+            if (s.CornerStopEnabled && ScreenInfo.IsInCorner(s.FixedX, s.FixedY))
                 return "That position is in a screen corner, which is the emergency stop. Pick a spot a few pixels away.";
         }
 

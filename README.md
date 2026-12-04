@@ -23,7 +23,7 @@ Each release lists a SHA-256 checksum so you can check the download.
 - **Hotkeys you can change:** start/stop (default **F6**) and emergency stop (default **Esc**)
 - **Stops that always work:**
   - the start/stop key and the emergency key, even while the run holds a key or modifier down
-  - moving the mouse into a **screen corner** (outer corners of your desktop, also with several monitors)
+  - moving the mouse into a **corner of any screen** (also where two screens meet)
   - an optional **maximum run time**
   - a **runaway stop**: when the clicking starts opening programs (by default 2 within 10 seconds), the run stops and tells you which ones
   - when a run stops, every key and button it held is released

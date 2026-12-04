@@ -192,7 +192,7 @@
                         </Grid>
 
                         <CheckBox Margin="0,10,0,3" IsChecked="{Binding CornerStopEnabled}"
-                                  Content="Stop when the mouse hits a screen corner" />
+                                  Content="Stop when the mouse hits a corner of any screen" />
 
                         <StackPanel Orientation="Horizontal">
                             <CheckBox x:Name="MaxRunCheck" Content="Stop after" IsChecked="{Binding MaxRunEnabled}" Margin="0,3,8,3" />

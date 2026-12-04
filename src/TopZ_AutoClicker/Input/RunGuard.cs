@@ -9,7 +9,7 @@ namespace TopZ_AutoClicker.Input;
 
 /// <summary>
 /// Watches for the ways to stop a run while it is active:
-/// the start/stop and emergency hotkeys, and the mouse in an outer screen corner.
+/// the start/stop and emergency hotkeys, and the mouse in a corner of any screen.
 ///
 /// Keys are read with a low-level keyboard hook instead of RegisterHotKey alone, because
 /// RegisterHotKey misses the hotkey when the run itself holds Ctrl, Shift or Alt down
@@ -35,6 +35,8 @@ public sealed class RunGuard : IDisposable
     private KeyCombo _emergency = KeyCombo.None;
     private bool _armed;
     private int _virtualX, _virtualY;
+    private bool _followVirtualCursor;
+    private List<RECT> _monitors = new();
 
     /// <summary>Raised on the UI thread when the user asks to stop.</summary>
     public event Action<StopReason>? StopRequested;
@@ -58,8 +60,10 @@ public sealed class RunGuard : IDisposable
     }
 
     /// <summary>
-    /// Starts watching for stops. With <paramref name="fixedPosition"/> the run moves the cursor
-    /// back to that point every action, so the corner check follows the physical mouse movement instead.
+    /// Starts watching for stops. Every physical mouse movement is checked along its whole path,
+    /// so sliding quickly through a corner between two monitors also counts.
+    /// With <paramref name="fixedPosition"/> the run moves the cursor back to that point every action,
+    /// so the check follows the physical mouse movement instead of the cursor.
     /// </summary>
     public void Arm(KeyCombo startStop, KeyCombo emergency, bool cornerStop, (int X, int Y)? fixedPosition)
     {
@@ -70,21 +74,19 @@ public sealed class RunGuard : IDisposable
         _armed = true;
 
         if (!cornerStop) return;
-        if (fixedPosition is { } p)
+        _monitors = ScreenInfo.GetMonitorRects();
+        _followVirtualCursor = fixedPosition is not null;
+        if (fixedPosition is { } p) (_virtualX, _virtualY) = p;
+
+        _mouseHook = SetWindowsHookEx(WH_MOUSE_LL, _mouseProc, GetModuleHandle(null), 0);
+        if (_mouseHook == IntPtr.Zero)
         {
-            (_virtualX, _virtualY) = p;
-            _mouseHook = SetWindowsHookEx(WH_MOUSE_LL, _mouseProc, GetModuleHandle(null), 0);
-            if (_mouseHook == IntPtr.Zero)
-            {
-                var error = Marshal.GetLastWin32Error();
-                Disarm();
-                throw new Win32Exception(error, "Could not start watching the mouse for the corner stop.");
-            }
+            var error = Marshal.GetLastWin32Error();
+            Disarm();
+            throw new Win32Exception(error, "Could not start watching the mouse for the corner stop.");
         }
-        else
-        {
-            _cornerTimer.Start();
-        }
+        // Backup for the cursor ending up in a corner without a mouse movement event.
+        if (!_followVirtualCursor) _cornerTimer.Start();
     }
 
     public void Disarm()
@@ -102,7 +104,7 @@ public sealed class RunGuard : IDisposable
     {
         if (!_armed) return;
         // No position (for example on the lock screen): don't guess.
-        if (ScreenInfo.TryGetCursorPosition() is { } p && ScreenInfo.IsInOuterCorner(p.X, p.Y))
+        if (ScreenInfo.TryGetCursorPosition() is { } p && ScreenInfo.IsInCorner(p.X, p.Y, _monitors))
             Request(StopReason.ScreenCorner);
     }
 
@@ -111,14 +113,25 @@ public sealed class RunGuard : IDisposable
         if (nCode >= 0 && _armed && wParam.ToInt32() == WM_MOUSEMOVE)
         {
             var data = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(lParam);
-            // The hook runs before the cursor moves, so the target minus the current position
-            // is the user's physical movement. Add it up into a "virtual cursor" that does not
-            // jump back to the fixed position, and stop when that reaches a corner.
+            // The hook runs before the cursor moves: the movement goes from the current
+            // position to data.pt. Check the whole path, not only where it ends.
             if ((data.flags & LLMHF_INJECTED) == 0 && ScreenInfo.TryGetCursorPosition() is { } now)
             {
-                (_virtualX, _virtualY) = ScreenInfo.ClampToScreen(
-                    _virtualX + data.pt.X - now.X, _virtualY + data.pt.Y - now.Y);
-                if (ScreenInfo.IsInOuterCorner(_virtualX, _virtualY)) Request(StopReason.ScreenCorner);
+                bool hit;
+                if (_followVirtualCursor)
+                {
+                    // Fixed position: add the physical movement up into a "virtual cursor"
+                    // that does not jump back to the fixed position.
+                    var (fromX, fromY) = (_virtualX, _virtualY);
+                    (_virtualX, _virtualY) = ScreenInfo.ClampToScreen(
+                        _virtualX + data.pt.X - now.X, _virtualY + data.pt.Y - now.Y);
+                    hit = ScreenInfo.PathTouchesCorner(fromX, fromY, _virtualX, _virtualY, _monitors);
+                }
+                else
+                {
+                    hit = ScreenInfo.PathTouchesCorner(now.X, now.Y, data.pt.X, data.pt.Y, _monitors);
+                }
+                if (hit) Request(StopReason.ScreenCorner);
             }
         }
         return CallNextHookEx(_mouseHook, nCode, wParam, lParam);

@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-04
+
+### Fixed
+- Corner stop didn't fire in the corners where two screens meet (for example the top corners of the main screen when a second screen sits above it). Now **every corner of every screen** counts.
+- A fast mouse movement that slid through a corner could be missed. Every physical mouse movement is now checked along its whole path, in both cursor-position modes.
+
 ## [1.1.0] - 2026-12-04
 
 ### Added
@@ -35,6 +41,7 @@ First release: everything OP AutoClicker does, plus a stop that always works.
 - App icon, self-contained single-file release build (`build-release.ps1`).
 - Project setup: .NET 8 WPF solution, GPL-3.0 license.
 
-[Unreleased]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/DeEchteMika/TopZ_AutoClicker/releases/tag/v1.0.0
