@@ -44,6 +44,9 @@ public partial class MainWindow : Window
 
         _vm = new MainViewModel(SettingsStore.Load());
         DataContext = _vm;
+        // Set directly, not with a binding: a binding only gets its value after this constructor,
+        // which is too late for opening the last profile below.
+        SequenceEditor.DataContext = _vm.Sequence;
 
         SequenceEditor.PickPosition = PickPositionAsync;
         SequenceEditor.ReportStatus = (kind, text) => _vm.SetStatus(kind, text);

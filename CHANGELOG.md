@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-29
+
+### Fixed
+- The app didn't start when a profile was open the last time it was closed ("Exception has been thrown by the target of an invocation"). The last profile now opens again as intended.
+- Error messages show the real cause instead of a general one. If the app can't start, it says so and closes, instead of staying behind without a window.
+
 ## [2.1.1] - 2026-12-04
 
 ### Fixed
@@ -90,7 +96,8 @@ First release: everything OP AutoClicker does, plus a stop that always works.
 - App icon, self-contained single-file release build (`build-release.ps1`).
 - Project setup: .NET 8 WPF solution, GPL-3.0 license.
 
-[Unreleased]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v2.1.1...HEAD
+[Unreleased]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v2.1.2...HEAD
+[2.1.2]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v2.1.1...v2.1.2
 [2.1.1]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/DeEchteMika/TopZ_AutoClicker/compare/v1.2.0...v2.0.0
